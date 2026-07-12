@@ -1,0 +1,59 @@
+# Canonical field list with keyword rules, plus slug/tag priors.
+# A studentship may map to multiple fields; the classifier keeps matches above a threshold.
+
+fields:
+  - name: Geography
+    keywords: [geography, gis, remote sensing, spatial analysis, catchment, hydrology, geomorphology, soil science, biogeography, cartography]
+  - name: Human Geography
+    keywords: [human geography, urban geography, social geography, cultural geography, political geography, place, mobility, migration geography]
+  - name: Sustainable Development
+    keywords: [sustainable development, sustainability, sdg, sustainable futures, just transition, sustainable communities]
+  - name: Economics
+    keywords: [economics, microeconomics, macroeconomics, econometric, labour economics, labor economics, monetary, fiscal, industrial organisation, industrial organization]
+  - name: Development Studies
+    keywords: [development studies, global development, aid, poverty, low-income, global south, development policy]
+  - name: Geography and Environment
+    keywords: [geography and environment, environmental geography, land use, land-use, environmental change]
+  - name: International Development
+    keywords: [international development, development economics, humanitarian, global justice, foreign aid]
+  - name: Migration Studies
+    keywords: [migration, diaspora, refugee, displacement, immigration, emigration, asylum, trafficking]
+  - name: Sustainable Heritage
+    keywords: [heritage, cultural heritage, historic environment, conservation, museum, archive, intangible heritage]
+  - name: Economic Geography
+    keywords: [economic geography, regional economy, innovation systems, clusters, regional development, local economy]
+  - name: Environmental Economics
+    keywords: [environmental economics, ecological economics, natural capital, ecosystem services, carbon pricing, climate economics, green economy]
+  - name: Human Geography and Urban Studies
+    keywords: [urban studies, urbanism, urban planning, housing, neighbourhood, neighborhood, smart cities, city planning]
+  - name: Tourism Studies
+    keywords: [tourism, hospitality, visitor economy, destination, heritage tourism, sustainable tourism]
+  - name: Environmental Science
+    keywords: [environmental science, ecology, biodiversity, conservation science, pollution, climate science, earth observation]
+  - name: Social Sciences (generic)
+    keywords: [social science, sociology, anthropology, politics, policy, governance, public policy]
+  - name: Development Economics
+    keywords: [development economics, poverty alleviation, economic development, growth policy, microfinance, social impact]  
+
+# jobs.ac.uk discipline-slug -> candidate canonical fields (used as a prior at low confidence).
+jobs_acuk_slug_map:
+  economics: [Economics, Environmental Economics, Economic Geography]
+  social-sciences-and-social-care: [Human Geography, Migration Studies, Development Studies, International Development, Sustainable Development, "Human Geography and Urban Studies", "Social Sciences (generic)"]
+  physical-and-environmental-sciences: [Geography, "Geography and Environment", Environmental Science, Sustainable Development]
+  politics-and-government: [Development Studies, International Development, Migration Studies, "Social Sciences (generic)"]
+  business-and-management-studies: [Economics, Economic Geography]
+  education-studies-inc-teelf: [Sustainable Heritage]
+  education-studies-inc-tefl: [Sustainable Heritage]
+
+# FindAPhD discipline tags -> candidate canonical fields (used as a prior when findaphd enabled).
+findaphd_tag_map:
+  Geography: [Geography, "Geography and Environment", Human Geography]
+  Economics: [Economics, Environmental Economics]
+  Development Studies: [Development Studies, International Development]
+  Tourism: [Tourism Studies]
+  Environmental: [Environmental Science, "Geography and Environment"]
+
+# Minimum confidence to keep a field tag.
+min_confidence: 0.25
+# Confidence assigned to slug/tag priors when no direct keyword hit.
+prior_confidence: 0.35

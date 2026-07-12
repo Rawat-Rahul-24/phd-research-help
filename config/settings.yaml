@@ -1,0 +1,73 @@
+# Global settings for phd-search-help
+cache_dir: data/cache
+db_path: data/phd.db
+run_log_path: data/runs.log
+
+# Identifiable User-Agent — be a polite, honest crawler.
+user_agent: "phd-search-help/0.1 (personal research; +https://github.com/local)"
+
+# Default per-domain rate limit: one request every N seconds.
+default_rate_limit_seconds: 3.0
+# Disk cache TTL for raw HTTP responses (hours).
+cache_ttl_hours: 24
+
+# robots.txt cache TTL (hours).
+robots_ttl_hours: 168
+
+# Countries to include in the search. Users can edit this list.
+# The web UI filter dropdown and scraper country enforcement use it.
+countries:
+  - England
+  - Scotland
+  - Northern Ireland
+
+# If true, the scraper drops studentships whose country is not in the list above.
+# If false, the list only controls the UI filter options (all scraped rows are kept).
+scraper_enforce_countries: true
+
+# Launcher (run.sh) behaviour: if true, automatically refresh data when the newest
+# open studentship is older than stale_days_threshold days. If false, the launcher
+# will never auto-refresh and will just start the web UI.
+auto_refresh_on_stale: true
+stale_days_threshold: 7
+
+# Map raw country/region codes from HESA/OfS/other registers to the canonical names above.
+# Add or edit mappings if your registers use different codes.
+raw_country_codes:
+  SCOT: Scotland
+  NIRE: Northern Ireland
+  EE: England
+  EM: England
+  L: England
+  NE: England
+  NW: England
+  SE: England
+  SW: England
+  WM: England
+  YH: England
+  WALE: null  # excluded by default; add 'Wales' to countries and map to Wales to include
+
+# Optional LLM extraction support. Disabled by default — enable only when you have an
+# API key / local Ollama instance. Each provider is supported; set the matching env var.
+llm:
+  enabled: false
+  provider: ollama        # ollama | openai | anthropic | gemini
+  model: "gemma4"         # default model; change to whatever you have pulled/subscribed to
+  # Ollama-only:
+  #   * DEFAULT is Ollama Cloud: host=https://ollama.com (requires OLLAMA_API_KEY)
+  #   * For a local server, change host to http://localhost:11434 (or omit it)
+  host: "https://ollama.com"
+  api_key_env: OLLAMA_API_KEY  # env var holding the provider API key
+  timeout_seconds: 60
+  temperature: 0.1
+  cache: true
+  cache_ttl_hours: 168
+  # When true, enrich-supervisors uses the LLM for every university profile page.
+  extract_supervisors: false
+
+# Provider quick reference:
+#   Ollama Cloud:  provider=ollama, model=gemma4, host=https://ollama.com, api_key_env=OLLAMA_API_KEY
+#   Ollama local:  provider=ollama, model=gemma4, host=http://127.0.0.1:11434
+#   OpenAI:        provider=openai, model=gpt-4o-mini, api_key_env=OPENAI_API_KEY
+#   Anthropic:     provider=anthropic, model=claude-3-5-haiku-20241022, api_key_env=ANTHROPIC_API_KEY
+#   Google Gemini: provider=gemini, model=gemini-1.5-flash, api_key_env=GOOGLE_API_KEY

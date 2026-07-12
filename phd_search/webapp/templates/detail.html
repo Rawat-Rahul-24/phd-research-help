@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}{{ row.title }}{% endblock %}
+{% block content %}
+<article class="detail">
+  <a href="/" class="detail-back">
+    <i data-lucide="arrow-left" data-lucide-size="16" aria-hidden="true"></i>
+    Back to results
+  </a>
+
+  <header class="detail-header">
+    <div class="detail-badges">
+      {% if row.funding_status == 'Funded' %}
+        <span class="badge funded">Funded</span>
+      {% elif row.funding_status == 'Self-funded' %}
+        <span class="badge self-funded">Self-funded</span>
+      {% elif row.funding_status == 'Partially funded' %}
+        <span class="badge partial">Partially funded</span>
+      {% endif %}
+      <span class="badge info">{{ row.country }}</span>
+      <span class="src">{{ row.source }}</span>
+    </div>
+
+    <h1 class="detail-title">
+      <button
+        class="star-btn {% if row.starred %}starred{% endif %}"
+        data-studentship-id="{{ row.id }}"
+        aria-label="Toggle shortlist star"
+        aria-pressed="{% if row.starred %}true{% else %}false{% endif %}"
+      >{% if row.starred %}★{% else %}☆{% endif %}</button>
+      {{ row.title }}
+    </h1>
+
+    <p class="detail-subtitle">
+      <span>{{ row.university_name }}</span>
+      {% if row.supervisor_name %}
+      <span class="sep">·</span>
+      <span>{{ row.supervisor_name }}</span>
+      {% endif %}
+    </p>
+
+    <div class="detail-actions">
+      <a class="btn btn-primary" href="/go/{{ row.id }}/project" target="_blank" rel="noopener">
+        <i data-lucide="external-link" data-lucide-size="16" aria-hidden="true"></i>
+        View original advert
+      </a>
+      {% if row.apply_url %}
+      <a class="btn btn-secondary" href="/go/{{ row.id }}/apply" target="_blank" rel="noopener">
+        <i data-lucide="file-text" data-lucide-size="16" aria-hidden="true"></i>
+        Apply
+      </a>
+      {% endif %}
+    </div>
+  </header>
+
+  <div class="detail-card">
+    <section class="detail-section">
+      <h3>Overview</h3>
+      <div class="meta-grid">
+        <dl class="meta-item">
+          <dt>Deadline</dt>
+          <dd><strong>{{ row.deadline or '—' }}</strong></dd>
+        </dl>
+        <dl class="meta-item">
+          <dt>Field(s)</dt>
+          <dd>{{ row.disciplines|join(', ') or '—' }}</dd>
+        </dl>
+        <dl class="meta-item">
+          <dt>Funding</dt>
+          <dd>
+            {% if row.funding_status == 'Funded' %}
+              <span class="badge funded">Funded</span>
+            {% elif row.funding_status == 'Self-funded' %}
+              <span class="badge self-funded">Self-funded</span>
+            {% elif row.funding_status == 'Partially funded' %}
+              <span class="badge partial">Partially funded</span>
+            {% else %}
+              {{ row.funding_status or '—' }}
+            {% endif %}
+            {% if row.funding_source %} <span class="muted">· {{ row.funding_source }}</span>{% endif %}
+            {% if row.funding_amount %}<br><span class="muted">{{ row.funding_amount }}</span>{% endif %}
+          </dd>
+        </dl>
+        <dl class="meta-item">
+          <dt>Source</dt>
+          <dd><span class="src">{{ row.source }}</span></dd>
+        </dl>
+        <dl class="meta-item">
+          <dt>First seen</dt>
+          <dd>{{ row.first_seen }}</dd>
+        </dl>
+        <dl class="meta-item">
+          <dt>Last seen</dt>
+          <dd>{{ row.last_seen }}</dd>
+        </dl>
+      </div>
+    </section>
+
+    <section class="detail-section">
+      <h3>Supervisor</h3>
+      <div class="meta-grid">
+        <dl class="meta-item">
+          <dt>Name</dt>
+          <dd>{{ row.supervisor_name or '—' }}</dd>
+        </dl>
+        <dl class="meta-item">
+          <dt>Email</dt>
+          <dd>
+            {% if row.supervisor_email %}
+              <a href="mailto:{{ row.supervisor_email }}">{{ row.supervisor_email }}</a>
+            {% else %}
+              <span class="muted">not found</span>
+            {% endif %}
+          </dd>
+        </dl>
+        <dl class="meta-item">
+          <dt>Expertise</dt>
+          <dd>{{ row.supervisor_expertise or '—' }}</dd>
+        </dl>
+        <dl class="meta-item">
+          <dt>Profile</dt>
+          <dd>
+            {% if row.supervisor_profile_url %}
+              <a href="{{ row.supervisor_profile_url }}" target="_blank" rel="noopener">
+                Profile page
+                <i data-lucide="external-link" data-lucide-size="12" aria-hidden="true"></i>
+              </a>
+            {% else %}
+              <span class="muted">—</span>
+            {% endif %}
+          </dd>
+        </dl>
+      </div>
+    </section>
+
+    <section class="detail-section shortlist-comment-section">
+      <h3>My notes</h3>
+      <textarea
+        class="shortlist-comment"
+        id="studentship-notes"
+        data-studentship-id="{{ row.id }}"
+        rows="6"
+        placeholder="Why this studentship interests you, follow-up tasks, contact notes…"
+        aria-label="My notes for {{ row.title }}"
+      >{{ row.comment or '' }}</textarea>
+      <div class="comment-actions">
+        <button type="button" class="btn btn-primary" id="save-notes-btn" data-studentship-id="{{ row.id }}">
+          <i data-lucide="save" data-lucide-size="16" aria-hidden="true"></i>
+          Save notes
+        </button>
+        <p class="comment-status muted"></p>
+      </div>
+    </section>
+  </div>
+
+  <details class="raw-debug">
+    <summary>Raw record (debug)</summary>
+    <pre>{{ row.raw_json }}</pre>
+  </details>
+
+  <p class="privacy-note">
+    <strong>Personal use only.</strong> Emails and scraped content are for your personal search use — do not republish or redistribute.
+  </p>
+</article>
+{% endblock %}

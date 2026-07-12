@@ -1,0 +1,62 @@
+<div class="filter-bar">
+  <form method="get" class="filter-row">
+    <select name="country" aria-label="Country">
+      <option value="">All countries</option>
+      {% for c in countries %}
+        <option value="{{ c }}" {% if filters.country == c %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select>
+
+    <select name="discipline" aria-label="Field">
+      <option value="">All fields</option>
+      {% for d in disciplines %}
+        <option value="{{ d }}" {% if filters.discipline == d %}selected{% endif %}>{{ d }}</option>
+      {% endfor %}
+    </select>
+
+    <select name="source" aria-label="Source">
+      <option value="">All sources</option>
+      {% for s in sources %}
+        <option value="{{ s }}" {% if filters.source == s %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+
+    <label>
+      Deadline from
+      <input type="date" name="deadline_from" value="{{ filters.deadline_from }}">
+    </label>
+    <label>
+      to
+      <input type="date" name="deadline_to" value="{{ filters.deadline_to }}">
+    </label>
+    <label class="check">
+      <input type="checkbox" name="funding_only" {% if filters.funding_only %}checked{% endif %}>
+      Funded only
+    </label>
+    <button type="submit" class="btn btn-primary">Filter</button>
+    <a href="/" class="reset">Clear filters</a>
+  </form>
+
+  {% set active = [] %}
+  {% if filters.search %}{% set _ = active.append(('Search', 'search')) %}{% endif %}
+  {% if filters.country %}{% set _ = active.append((filters.country, 'country')) %}{% endif %}
+  {% if filters.discipline %}{% set _ = active.append((filters.discipline, 'discipline')) %}{% endif %}
+  {% if filters.source %}{% set _ = active.append((filters.source, 'source')) %}{% endif %}
+  {% if filters.deadline_from %}{% set _ = active.append(('From ' + filters.deadline_from, 'deadline_from')) %}{% endif %}
+  {% if filters.deadline_to %}{% set _ = active.append(('To ' + filters.deadline_to, 'deadline_to')) %}{% endif %}
+  {% if filters.funding_only %}{% set _ = active.append(('Funded only', 'funding_only')) %}{% endif %}
+
+  {% if active %}
+  <div class="active-filters">
+    <span class="filter-chip">Active filters:</span>
+    {% for label, key in active %}
+    <span class="filter-chip">
+      {{ label }}
+      <a href="?{% for k, v in filters.items() if k != key and v %}{{ k }}={{ v }}&amp;{% endfor %}" aria-label="Remove {{ label }} filter">
+        <i data-lucide="x" data-lucide-size="12"></i>
+      </a>
+    </span>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>

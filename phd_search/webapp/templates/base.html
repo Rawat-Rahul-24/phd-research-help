@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#4f46e5">
+  <title>{% block title %}phd-search-help{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="https://unpkg.com/lucide@latest" defer></script>
+</head>
+<body>
+  <header>
+    <div class="header-row">
+      <a href="/" class="brand">
+        <span class="brand-mark" aria-hidden="true"><i data-lucide="graduation-cap" data-lucide-size="16"></i></span>
+        phd-search-help
+      </a>
+      <nav>
+        <a href="/" {% if request.url.path == '/' %}aria-current="page"{% endif %}>
+          <i data-lucide="home" data-lucide-size="16" aria-hidden="true"></i>
+          <span>Browse</span>
+        </a>
+        <a href="/shortlist" {% if request.url.path == '/shortlist' %}aria-current="page"{% endif %}>
+          <i data-lucide="bookmark" data-lucide-size="16" aria-hidden="true"></i>
+          <span>Shortlist</span>
+        </a>
+        <a href="/heis" {% if request.url.path.startswith('/heis') %}aria-current="page"{% endif %}>
+          <i data-lucide="school" data-lucide-size="16" aria-hidden="true"></i>
+          <span>HEIs</span>
+        </a>
+        <a href="/tools" {% if request.url.path == '/tools' %}aria-current="page"{% endif %}>
+          <i data-lucide="settings" data-lucide-size="16" aria-hidden="true"></i>
+          <span>Tools</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  <footer>
+    <p>Local-only tool. Data scraped for personal research; do not republish. See README.</p>
+  </footer>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

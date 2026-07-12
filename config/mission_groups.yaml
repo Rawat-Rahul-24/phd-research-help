@@ -1,0 +1,77 @@
+# Mission-group membership for prioritisation. Sourced from each group's own website.
+# Names must match HESA "Published Name" (use name_aliases in universities table for variants).
+
+russell_group:
+  - University of Birmingham
+  - University of Bristol
+  - University of Cambridge
+  - Cardiff University
+  - Durham University
+  - University of Edinburgh
+  - University of Exeter
+  - University of Glasgow
+  - Imperial College London
+  - King's College London
+  - University of Leeds
+  - University of Liverpool
+  - London School of Economics and Political Science
+  - University of Manchester
+  - Newcastle University
+  - University of Nottingham
+  - University of Oxford
+  - Queen Mary University of London
+  - Queen's University Belfast
+  - University of Sheffield
+  - University of Southampton
+  - University College London
+  - University of Warwick
+  - University of York
+
+million_plus:
+  - University of Brighton
+  - University of Central Lancashire
+  - Coventry University
+  - University of East London
+  - Edinburgh Napier University
+  - University of Greenwich
+  - University of Highlands and Islands
+  - London South Bank University
+  - Manchester Metropolitan University
+  - Middlesex University
+  - University of Portsmouth
+  - Sheffield Hallam University
+  - University of South Wales
+  - University of the West of Scotland
+
+university_alliance:
+  - Aston University
+  - Bournemouth University
+  - University of Brighton
+  - Cardiff Metropolitan University
+  - Coventry University
+  - De Montfort University
+  - University of Hertfordshire
+  - University of Huddersfield
+  - Kingston University
+  - Leeds Beckett University
+  - Liverpool John Moores University
+  - Manchester Metropolitan University
+  - Nottingham Trent University
+  - Oxford Brookes University
+  - University of Plymouth
+  - University of Portsmouth
+  - University of Salford
+  - Sheffield Hallam University
+  - Teesside University
+  - University of the West of England
+  - University of Wolverhampton
+
+guild_he:
+  # A representative subset; full list at https://www.guildhe.ac.uk/
+  - Arts University Bournemouth
+  - Bath Spa University
+  - Bishop Grosseteste University
+  - Falmouth University
+  - Norwich University of the Arts
+  - Royal Agricultural University
+  - University of Winchester

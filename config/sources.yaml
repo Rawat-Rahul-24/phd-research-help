@@ -1,0 +1,70 @@
+sources:
+  jobs.ac.uk:
+    enabled: true
+    rate_limit_seconds: 2.0
+    discipline_slugs:
+    - economics
+    - social-sciences-and-social-care
+    - physical-and-environmental-sciences
+    - politics-and-government
+    - business-and-management-studies
+    - education-studies-inc-tefl
+    listing_url: https://www.jobs.ac.uk/search/{slug}/phd
+    page_size: 25
+  sgsss:
+    enabled: true
+    rate_limit_seconds: 4.0
+    opportunities_url: https://www.sgsss.ac.uk/studentships/current-opportunities/
+    funding_source: ESRC SGSSS
+  aries:
+    enabled: true
+    rate_limit_seconds: 3.0
+    listing_url: https://aries-dtp.ac.uk/studentships/
+    pages: 6
+    funding_source: NERC ARIES
+  wrdtp:
+    enabled: true
+    rate_limit_seconds: 3.0
+    url: https://wrdtp.ac.uk/wrdtp-collaborative-awards/
+    funding_source: ESRC WRDTP
+  panorama:
+    enabled: true
+    rate_limit_seconds: 3.0
+    url: https://panorama-dtp.ac.uk/research/
+    funding_source: NERC Panorama
+  gw4:
+    enabled: true
+    rate_limit_seconds: 3.0
+    url: https://www.exeter.ac.uk/study/pg-research/funding/phdfunding/fundedcentres/gw4/
+    funding_source: NERC GW4+
+  mgsdtp:
+    enabled: true
+    rate_limit_seconds: 3.0
+    index_url: https://warwick.ac.uk/fac/cross_fac/mgsdtp/collaborativeandjoint/
+    funding_source: ESRC MGS DTP
+  findaphd:
+    enabled: true
+    rate_limit_seconds: 5.0
+    disciplines:
+    - human-geography
+    - development-studies
+    - economics
+    - tourism-studies
+    country_segments:
+    - united-kingdom
+    - scotland
+    - northern-ireland
+  uni-direct:
+    enabled: true
+    rate_limit_seconds: 3.0
+  hei-generic:
+    enabled: true
+    rate_limit_seconds: 3.0
+    max_detail_pages_per_hei: 50
+    llm_enabled: true
+    llm_max_pages_per_hei: 50
+    heis: []
+  ukri:
+    enabled: true
+    rate_limit_seconds: 2.0
+    llm_enabled: true

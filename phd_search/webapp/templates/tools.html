@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}phd-search-help · tools{% endblock %}
+{% block content %}
+<h2 class="page-title">Tools</h2>
+<p class="lead">Run scrapes and manage sources from the browser.</p>
+
+<div class="stats">
+  <div class="stat">
+    <span class="stat-icon" aria-hidden="true"><i data-lucide="check-circle" data-lucide-size="20"></i></span>
+    <span class="stat-content"><span class="value">{{ stats.studentships_open }}</span><span class="label">Open</span></span>
+  </div>
+  <div class="stat">
+    <span class="stat-icon" aria-hidden="true"><i data-lucide="refresh-cw" data-lucide-size="20"></i></span>
+    <span class="stat-content"><span class="value">{{ stats.studentships_total }}</span><span class="label">Total</span></span>
+  </div>
+  <div class="stat">
+    <span class="stat-icon" aria-hidden="true"><i data-lucide="school" data-lucide-size="20"></i></span>
+    <span class="stat-content"><span class="value">{{ stats.universities_total }}</span><span class="label">Universities</span></span>
+  </div>
+  <div class="stat">
+    <span class="stat-icon" aria-hidden="true"><i data-lucide="user" data-lucide-size="20"></i></span>
+    <span class="stat-content"><span class="value">{{ stats.supervisors_with_email }}</span><span class="label">Supervisors with email</span></span>
+  </div>
+</div>
+
+{% if last_run %}
+<div class="last-run">
+  <span class="last-run-icon" aria-hidden="true"><i data-lucide="clock" data-lucide-size="18"></i></span>
+  <span><strong>Last run:</strong> {{ last_run.command }} @ {{ last_run.started_at }}
+  {% if last_run.finished_at %}(finished {{ last_run.finished_at }}){% endif %}
+  — {{ last_run.studentships_new }} new, {{ last_run.studentships_upserted }} upserted, {{ last_run.errors }} errors</span>
+</div>
+{% endif %}
+
+<section class="tool-grid">
+  <div class="tool-card">
+    <span class="tool-card-icon refresh" aria-hidden="true"><i data-lucide="refresh-cw" data-lucide-size="24"></i></span>
+    <h3>Fresh complete search</h3>
+    <p>Scrape every enabled source, harvest + enrich supervisors, then mark stale rows expired. Bypasses the disk cache.</p>
+    <button class="btn btn-primary" data-job-command="refresh">Run full refresh</button>
+  </div>
+
+  <div class="tool-card">
+    <span class="tool-card-icon heis" aria-hidden="true"><i data-lucide="school" data-lucide-size="24"></i></span>
+    <h3>Scrape HEIs only</h3>
+    <p>Run just the generic per-HEI scraper against the universities listed in <code>config/sources.yaml</code>.</p>
+    <button class="btn btn-secondary" data-job-command="scrape-heis">Scrape HEIs</button>
+  </div>
+
+  <div class="tool-card">
+    <span class="tool-card-icon expire" aria-hidden="true"><i data-lucide="trash-2" data-lucide-size="24"></i></span>
+    <h3>Remove expired</h3>
+    <p>Mark studentships not re-seen this cycle as closed or expired without re-scraping.</p>
+    <button class="btn btn-secondary" data-job-command="expire">Remove expired</button>
+  </div>
+
+  <div class="tool-card wide">
+    <span class="tool-card-icon sources" aria-hidden="true"><i data-lucide="list-checks" data-lucide-size="24"></i></span>
+    <h3>Scrape selected sources</h3>
+    <p>Run only the sources you choose. Partial scrapes do not harvest supervisors or expire old rows.</p>
+    <form id="scrape-sources-form" class="source-checkboxes">
+      {% for source in sources %}
+      <label class="source-checkbox">
+        <input type="checkbox" name="source" value="{{ source }}">
+        <span>{{ source }}</span>
+      </label>
+      {% endfor %}
+    </form>
+    <button type="button" class="btn btn-secondary" id="scrape-selected-btn">Scrape selected sources</button>
+  </div>
+
+  <div class="tool-card">
+    <span class="tool-card-icon manage" aria-hidden="true"><i data-lucide="plus" data-lucide-size="24"></i></span>
+    <h3>Manage HEIs</h3>
+    <p>Add or review the universities the HEI-generic scraper monitors.</p>
+    <a class="btn btn-secondary" href="/heis">Manage HEIs</a>
+  </div>
+
+  <div class="tool-card wide">
+    <span class="tool-card-icon settings" aria-hidden="true"><i data-lucide="calendar-clock" data-lucide-size="24"></i></span>
+    <h3>Auto-refresh on stale data</h3>
+    <p>When the launcher (<code>run.sh</code>) starts, it can refresh data if the newest open studentship is older than the threshold.</p>
+    <form id="auto-refresh-form" class="auto-refresh-form">
+      <label class="radio-label">
+        <input type="radio" name="auto_refresh_enabled" value="true" {% if auto_refresh_enabled %}checked{% endif %}>
+        Enabled — refresh when data is older than
+        <input type="number" name="auto_refresh_days" min="1" max="365" value="{{ auto_refresh_days }}" class="days-input">
+        days
+      </label>
+      <label class="radio-label">
+        <input type="radio" name="auto_refresh_enabled" value="false" {% if not auto_refresh_enabled %}checked{% endif %}>
+        Disabled — never auto-refresh on launcher start
+      </label>
+    </form>
+    <button type="button" class="btn btn-secondary" id="save-auto-refresh-btn">Save auto-refresh setting</button>
+    <span id="auto-refresh-status" class="form-status" aria-live="polite"></span>
+  </div>
+</section>
+
+<div id="job-status" class="job-status" aria-live="polite" hidden></div>
+
+<section class="job-status-panel" id="job-status-panel" aria-labelledby="job-status-heading">
+  <div class="job-status-header">
+    <span class="job-status-icon" aria-hidden="true"><i data-lucide="activity" data-lucide-size="20"></i></span>
+    <h3 id="job-status-heading">Scrape status</h3>
+    <span class="job-status-live" id="job-status-live" hidden>Live</span>
+  </div>
+  <div class="table-wrap">
+    <table class="results job-table">
+      <thead>
+        <tr>
+          <th>Command</th>
+          <th>Status</th>
+          <th>Progress</th>
+          <th>Started</th>
+          <th>Finished</th>
+        </tr>
+      </thead>
+      <tbody id="job-list-body">
+        <!-- Rendered server-side for the initial load, then refreshed client-side. -->
+        {% for job in jobs %}
+        <tr data-job-id="{{ job.id }}" data-job-status="{{ job.status }}">
+          <td data-label="Command">{{ job.command }}</td>
+          <td data-label="Status"><span class="status-badge status-{{ job.status }}">{{ job.status }}</span></td>
+          <td data-label="Progress"><span class="progress-text">{{ (job.progress.phase or "—") | capitalize }}</span>{% if job.progress.detail %} — {{ job.progress.detail }}{% endif %}</td>
+          <td data-label="Started">{{ job.started_at or "—" }}</td>
+          <td data-label="Finished">{{ job.finished_at or "—" }}</td>
+        </tr>
+        {% else %}
+        <tr id="no-jobs-row">
+          <td colspan="5" class="empty-cell">No scrapes started yet this session.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

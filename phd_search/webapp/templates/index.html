@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}phd-search-help · browse{% endblock %}
+{% block content %}
+<div class="hero">
+  <h2>Browse funded PhD studentships</h2>
+  <p>Opportunities across England, Scotland and Northern Ireland in social-science and environment-economics fields.</p>
+  <form method="get" class="hero-search">
+    <span class="icon" aria-hidden="true"><i data-lucide="search" data-lucide-size="20"></i></span>
+    <input type="text" name="search" value="{{ filters.search }}" placeholder="Search title, university, supervisor…" aria-label="Search studentships">
+    <button type="submit" class="hero-search-btn" aria-label="Search">
+      <i data-lucide="arrow-right" data-lucide-size="20" aria-hidden="true"></i>
+    </button>
+    {% if filters.country %}<input type="hidden" name="country" value="{{ filters.country }}">{% endif %}
+    {% if filters.discipline %}<input type="hidden" name="discipline" value="{{ filters.discipline }}">{% endif %}
+    {% if filters.source %}<input type="hidden" name="source" value="{{ filters.source }}">{% endif %}
+    {% if filters.deadline_from %}<input type="hidden" name="deadline_from" value="{{ filters.deadline_from }}">{% endif %}
+    {% if filters.deadline_to %}<input type="hidden" name="deadline_to" value="{{ filters.deadline_to }}">{% endif %}
+    {% if filters.funding_only %}<input type="hidden" name="funding_only" value="on">{% endif %}
+  </form>
+</div>
+
+<div class="stats">
+  <div class="stat">
+    <span class="stat-icon" aria-hidden="true"><i data-lucide="check-circle" data-lucide-size="20"></i></span>
+    <span class="stat-content"><span class="value">{{ stats.studentships_open }}</span><span class="label">Open</span></span>
+  </div>
+  <div class="stat">
+    <span class="stat-icon" aria-hidden="true"><i data-lucide="refresh-cw" data-lucide-size="20"></i></span>
+    <span class="stat-content"><span class="value">{{ stats.studentships_total }}</span><span class="label">Total</span></span>
+  </div>
+  <div class="stat">
+    <span class="stat-icon" aria-hidden="true"><i data-lucide="school" data-lucide-size="20"></i></span>
+    <span class="stat-content"><span class="value">{{ stats.universities_total }}</span><span class="label">Universities</span></span>
+  </div>
+  <div class="stat">
+    <span class="stat-icon" aria-hidden="true"><i data-lucide="user" data-lucide-size="20"></i></span>
+    <span class="stat-content"><span class="value">{{ stats.supervisors_with_email }}</span><span class="label">Supervisors with email</span></span>
+  </div>
+</div>
+
+{% include "_filters.html" %}
+
+<div class="toolbar">
+  <p class="count">{{ rows|length }} result{{ 's' if rows|length != 1 else '' }}</p>
+</div>
+
+<div class="table-wrap">
+  <table class="results">
+    <thead>
+      <tr>
+        <th class="star-col" scope="col"><span class="sr-only">Star</span></th>
+        <th scope="col">Deadline</th>
+        <th scope="col">Title</th>
+        <th scope="col">University</th>
+        <th scope="col">Field(s)</th>
+        <th scope="col">Funding</th>
+        <th scope="col">Supervisor</th>
+        <th scope="col">Notes</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr data-studentship-id="{{ r.id }}">
+        <td class="star-col" data-label="Star">
+          <button
+            class="star-btn {% if r.starred %}starred{% endif %}"
+            data-studentship-id="{{ r.id }}"
+            aria-label="Toggle shortlist star"
+            aria-pressed="{% if r.starred %}true{% else %}false{% endif %}"
+          >{% if r.starred %}★{% else %}☆{% endif %}</button>
+        </td>
+        <td class="deadline" data-label="Deadline">{{ r.deadline or '—' }}</td>
+        <td data-label="Title"><a href="/studentship/{{ r.id }}">{{ r.title }}</a></td>
+        <td data-label="University">{{ r.university_name }}</td>
+        <td class="fields" data-label="Field(s)">{{ r.disciplines_csv or '—' }}</td>
+        <td data-label="Funding">
+          {% if r.funding_status == 'Funded' %}
+            <span class="badge funded">Funded</span>
+          {% elif r.funding_status == 'Self-funded' %}
+            <span class="badge self-funded">Self-funded</span>
+          {% elif r.funding_status == 'Partially funded' %}
+            <span class="badge partial">Partially funded</span>
+          {% else %}
+            {{ r.funding_source or r.funding_status or '—' }}
+          {% endif %}
+        </td>
+        <td data-label="Supervisor">{{ r.supervisor_name or '—' }}{% if r.supervisor_email %} <span title="Email available">✉</span>{% endif %}</td>
+        <td class="notes" data-label="Notes">{{ r.comment or '—' }}</td>
+      </tr>
+      {% endfor %}
+      {% if not rows %}
+      <tr>
+        <td colspan="8">
+          <div class="empty">
+            <div class="empty-icon">🔭</div>
+            <h3>No studentships match</h3>
+            <p>Try clearing filters, or run <code>python -m phd_search scrape jobs.ac.uk</code> then refresh.</p>
+          </div>
+        </td>
+      </tr>
+      {% endif %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

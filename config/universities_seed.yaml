@@ -1,0 +1,96 @@
+# Minimal per-university configuration.
+#
+# Required:
+#   * name      — canonical university name (must match studentship sources).
+#
+# Optional but useful:
+#   * instid    — HESA institution identifier (helps dedupe seed data).
+#   * country   — only needed if it differs from the default mapping.
+#   * dept_paths — seed URLs for departmental "people"/"research" pages used by
+#                  supervisor enrichment to discover profile pages.
+#   * llm_extract: true — use the configured LLM to extract email + expertise from
+#                         supervisor profile pages (requires llm.enabled in settings.yaml).
+#   * direct_scrape — config for the university_direct scraper (NINE DTP partners, etc).
+#
+# When LLM extraction is enabled you can omit the old profile_selectors block.
+# Department names vary wildly across institutions; maintain dept_paths incrementally.
+
+universities:
+  - name: University of Edinburgh
+    instid: "0128"
+    llm_extract: true
+    dept_paths:
+      geosciences: "https://www.ed.ac.uk/geosciences/people"
+      economics: "https://www.ed.ac.uk/economics/people"
+
+  - name: University of Leeds
+    instid: "0147"
+    llm_extract: true
+    dept_paths:
+      geography: "https://environment.leeds.ac.uk/geography/staff"
+
+  - name: University of Sussex
+    instid: "0091"
+    llm_extract: true
+    partner_institutes:
+      - name: Institute of Development Studies (IDS)
+        dept_paths:
+          people: "https://www.ids.ac.uk/people/"
+    dept_paths:
+      global_studies: "https://www.sussex.ac.uk/profiles/schools/global-studies/people"
+
+  - name: London School of Economics and Political Science
+    instid: "0106"
+    llm_extract: true
+    dept_paths:
+      geography_environment: "https://www.lse.ac.uk/geography-and-environment/people"
+
+  - name: University of Oxford
+    instid: "0149"
+    llm_extract: true
+    dept_paths:
+      geography: "https://www.ox.ac.uk/admissions/graduate/colleges-and-academic-units/geography-and-the-environment"
+
+  - name: University of Cambridge
+    instid: "0079"
+    llm_extract: true
+    dept_paths:
+      geography: "https://www.geog.cam.ac.uk/people/"
+
+  - name: University of Manchester
+    instid: "0084"
+    llm_extract: true
+    dept_paths:
+      seed: "https://www.seed.manchester.ac.uk/people/"
+
+  - name: University of Sheffield
+    instid: "0123"
+    llm_extract: true
+    dept_paths:
+      geography: "https://www.sheffield.ac.uk/geography/people"
+
+  - name: University of Glasgow
+    instid: "0113"
+    llm_extract: true
+    dept_paths:
+      geography: "https://www.gla.ac.uk/schools/ges/staff/"
+
+  - name: Queen's University Belfast
+    instid: "0144"
+    country: Northern Ireland
+    llm_extract: true
+    direct_scrape:
+      parser: qub
+      url: "https://www.qub.ac.uk/courses/postgraduate-research/phd-opportunities/"
+      listing_pattern: "^/courses/postgraduate-research/phd-opportunities/[^/?#]+\\.html$"
+      funding_source: "QUB PhD opportunity (check funding)"
+      # Alternative: set parser: llm and keep only url + funding_source.
+
+  - name: Ulster University
+    instid: "0158"
+    country: Northern Ireland
+    llm_extract: true
+    direct_scrape:
+      parser: ulster
+      url: "https://www.ulster.ac.uk/doctoralcollege/find-a-phd"
+      funding_source: "Ulster PhD opportunity (check funding)"

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}phd-search-help · shortlist{% endblock %}
+{% block content %}
+<h2 class="page-title">Shortlist</h2>
+<p class="lead">Your saved studentships and personal notes.</p>
+
+<p class="count">{{ rows|length }} starred studentship{{ 's' if rows|length != 1 else '' }}</p>
+
+{% if rows %}
+<div class="shortlist-cards">
+  {% for r in rows %}
+  <article class="shortlist-card" data-studentship-id="{{ r.id }}">
+    <div class="star-col">
+      <button
+        class="star-btn starred"
+        data-studentship-id="{{ r.id }}"
+        aria-label="Remove from shortlist"
+        aria-pressed="true"
+      >★</button>
+    </div>
+
+    <div class="card-body">
+      <h3><a href="/studentship/{{ r.id }}">{{ r.title }}</a></h3>
+      <div class="card-meta">
+        <span aria-label="University">
+          <i data-lucide="school" data-lucide-size="14" aria-hidden="true"></i>
+          {{ r.university_name }}
+        </span>
+        <span aria-label="Country">
+          <i data-lucide="globe" data-lucide-size="14" aria-hidden="true"></i>
+          {{ r.country }}
+        </span>
+        <span aria-label="Deadline">
+          <i data-lucide="calendar" data-lucide-size="14" aria-hidden="true"></i>
+          {{ r.deadline or 'No deadline' }}
+        </span>
+        <span aria-label="Funding">
+          <i data-lucide="banknote" data-lucide-size="14" aria-hidden="true"></i>
+          {{ r.funding_source or r.funding_status or 'Funding unknown' }}
+        </span>
+        {% if r.supervisor_name %}
+        <span aria-label="Supervisor">
+          <i data-lucide="user" data-lucide-size="14" aria-hidden="true"></i>
+          {{ r.supervisor_name }}{% if r.supervisor_email %} · {{ r.supervisor_email }}{% endif %}
+        </span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="comment-area">
+      <label class="sr-only" for="comment-{{ r.id }}">My notes for {{ r.title }}</label>
+      <textarea
+        id="comment-{{ r.id }}"
+        class="shortlist-comment"
+        data-studentship-id="{{ r.id }}"
+        rows="3"
+        placeholder="Add a note…"
+      >{{ r.comment or '' }}</textarea>
+      <p class="comment-status muted"></p>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty">
+  <div class="empty-icon">⭐</div>
+  <h3>No studentships starred yet</h3>
+  <p>Click the star on the <a href="/">browse page</a> to save options here.</p>
+</div>
+{% endif %}
+{% endblock %}

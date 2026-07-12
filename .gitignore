@@ -1,0 +1,23 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.ruff_cache/
+.pytest_cache/
+
+# Generated application data / outputs
+data/
+!data/.gitkeep
+*.db
+*.db-journal
+*.log
+*.csv
+
+# Secrets / local config overrides
+.env
+.env.*
+
+# OS
+.DS_Store
