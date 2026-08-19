@@ -169,6 +169,45 @@ async def extract_studentship(
     )
 
 
+async def extract_grouped_section(
+    client: LLMClient,
+    section_text: str,
+    section_title: str,
+    url: str,
+    hei_name: str,
+    country: str | None = None,
+    *,
+    max_chars: int = 4000,
+) -> dict[str, Any]:
+    """Extract one studentship from a section of a grouped/accordion page.
+
+    The section may be an individual project advert embedded in a larger page.
+    Returns a dict with the standard studentship schema keys plus a ``skip``
+    boolean. ``skip`` is true when the section is not an advert (e.g. a theme
+    heading or generic blurb).
+    """
+    schema: dict[str, Any] = {
+        **_STUDENTSHIP_SCHEMA,
+        "skip": {
+            "type": "boolean | null",
+            "description": "Set to true if this section is not an individual project/studentship advert.",
+        },
+    }
+    ctx = f"Source: {hei_name}"
+    if country:
+        ctx += f", {country}"
+    ctx += f"\nPage URL: {url}\nSection heading: {section_title}"
+    prefix = (
+        "Extract the PhD studentship/project details from this single section of a "
+        "larger grouped page. The section heading is shown above. "
+        "If the section is only a theme/subject heading or generic blurb with no "
+        "specific project, set 'skip' to true and return null for other fields. "
+        "Do not invent values, URLs, emails, or dates that are not in the text.\n"
+        f"{ctx}"
+    )
+    return await _run_extraction(client, section_text, schema, prefix, max_chars)
+
+
 async def extract_supervisor_profile(
     client: LLMClient,
     text: str,
@@ -237,3 +276,122 @@ async def extract_project_links(
         if isinstance(item, dict) and item.get("url"):
             out.append({"title": str(item.get("title", "")), "url": str(item["url"])})
     return out
+
+
+_PAGE_LINK_CLASSIFICATION_SCHEMA: dict[str, Any] = {
+    "page_type": {
+        "type": "string",
+        "description": (
+            "One of: opportunity, funding_info, listing, irrelevant. "
+            "'opportunity' = an individual PhD/doctoral research advert. "
+            "'funding_info' = a funding body, scholarship, or eligibility page for PhD/doctoral research. "
+            "'listing' = an index/list page pointing to opportunities, funding pages, or more listings. "
+            "'irrelevant' = navigation, news, about, taught-course, or other non-relevant page."
+        ),
+    },
+    "reason": {
+        "type": "string | null",
+        "description": "Brief explanation of the classification decision.",
+    },
+    "links": {
+        "type": "list[object]",
+        "description": (
+            "For the most promising internal links on the page, classify each as "
+            "opportunity, funding_info, listing, or ignore. Each item must have 'url' and 'type'. "
+            "Only include links that appear to lead to relevant HEI pages; skip navigation/menus."
+        ),
+    },
+}
+
+
+async def classify_page_and_links(
+    client: LLMClient,
+    text: str,
+    page_url: str,
+    candidate_links: list[dict[str, str]],
+    *,
+    max_chars: int = 10000,
+    max_links: int = 60,
+) -> dict[str, Any]:
+    """Ask the LLM to classify a crawled page and its internal links.
+
+    Returns a dict with keys: page_type, reason, links.
+    page_type is one of "opportunity", "funding_info", "listing", "irrelevant".
+    links is a list of {"url": str, "type": str}.
+    """
+    # Truncate candidate links so the prompt stays compact.
+    trimmed_links = candidate_links[:max_links]
+    links_block = "\n".join(
+        f"- url: {item.get('url', '')}\n  text: {item.get('title', '')}"
+        for item in trimmed_links
+    )
+    prefix = (
+        "Classify this web page and its internal links. Read the page text semantically; "
+        "do not rely on exact keyword matches. Recognise PhD/doctoral research adverts, "
+        "funding/scholarship pages, listing/index pages, and irrelevant navigation.\n\n"
+        f"Page URL: {page_url}\n\n"
+        "Candidate links (url + visible text):\n"
+        f"{links_block}\n\n"
+        "Rules:\n"
+        "- 'opportunity': page describes one specific PhD/doctoral research project or studentship.\n"
+        "- 'funding_info': page describes a scholarship, funding body, or eligibility for PhD/doctoral research degrees.\n"
+        "  It is NOT for taught masters, undergrad, or generic university funding unless it clearly covers doctoral research.\n"
+        "- 'listing': page is an index of opportunities, funding pages, or subject areas.\n"
+        "- 'irrelevant': navigation, news, about, staff, taught courses, etc.\n"
+        "For each link, choose the most specific type it leads to."
+    )
+    return await _run_extraction(
+        client,
+        text,
+        _PAGE_LINK_CLASSIFICATION_SCHEMA,
+        prefix,
+        max_chars,
+    )
+
+
+_FUNDING_INFO_SCHEMA: dict[str, Any] = {
+    "title": {"type": "string | null", "description": "Funding body or scholarship name."},
+    "funding_body": {"type": "string | null", "description": "University, school, DTP, CDT, council, trust, etc. that provides the funding."},
+    "description": {"type": "string | null", "description": "One-paragraph plain-text summary of what the funding covers."},
+    "is_phd_relevant": {"type": "boolean | null", "description": "True only if the funding is clearly for PhD/doctoral/postgraduate research degrees. False/null otherwise."},
+    "eligible_countries": {"type": "list[string]", "description": "Fee-status categories eligible, e.g. Home, Overseas, International, EU, UK."},
+    "eligible_disciplines": {"type": "list[string]", "description": "Subject streams or disciplines the funding is available for."},
+    "eligibility_conditions": {"type": "list[string]", "description": "Conditions such as residency, degree class, equality criteria."},
+    "application_deadline": {"type": "string | null", "description": "Deadline as YYYY-MM-DD or raw text."},
+    "application_url": {"type": "string | null", "description": "Application or more-info URL literally in the text."},
+    "funding_amount": {"type": "string | null", "description": "Stipend, fees, or total value text."},
+    "duration": {"type": "string | null", "description": "Studentship length, e.g. '3 years'."},
+}
+
+
+async def extract_funding_info(
+    client: LLMClient,
+    text: str,
+    page_url: str,
+    hei_name: str,
+    country: str | None = None,
+    *,
+    max_chars: int = 12000,
+) -> dict[str, Any]:
+    """Extract PhD/doctoral funding/scholarship fields from cleaned page text.
+
+    Returns a dict with the schema keys, plus ``_llm_error`` on failure.
+    """
+    ctx = f"Source: {hei_name}"
+    if country:
+        ctx += f", {country}"
+    ctx += f"\nURL: {page_url}"
+    prefix = (
+        "Extract the PhD/doctoral funding or scholarship details from this web page.\n"
+        "Read semantically: recognise funding for doctoral research even if the literal word 'PhD' is absent. "
+        "If the page is clearly about taught masters, undergraduate, or generic university funding with no doctoral research link, "
+        "set is_phd_relevant to false and return null for other fields.\n"
+        f"{ctx}"
+    )
+    return await _run_extraction(
+        client,
+        text,
+        _FUNDING_INFO_SCHEMA,
+        prefix,
+        max_chars,
+    )

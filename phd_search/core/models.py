@@ -62,11 +62,41 @@ class Studentship:
     funding_amount_gbp: float | None = None
     deadline: str | None = None  # ISO date
     disciplines: tuple[str, ...] = ()
+    dedupe_hint: str | None = None
     raw: dict[str, Any] = field(default_factory=dict)
 
     def to_row(self) -> dict[str, Any]:
         d = asdict(self)
         d["disciplines"] = list(self.disciplines)
+        return d
+
+
+@dataclass(frozen=True)
+class FundingInfo:
+    """A PhD/doctoral funding body, scholarship, or eligibility page."""
+
+    title: str
+    university_name: str
+    country: str
+    page_url: str
+    source: str
+    funding_body: str | None = None
+    description: str | None = None
+    is_phd_relevant: bool = True
+    eligible_countries: tuple[str, ...] = ()
+    eligible_disciplines: tuple[str, ...] = ()
+    eligibility_conditions: tuple[str, ...] = ()
+    application_deadline: str | None = None
+    application_url: str | None = None
+    funding_amount: str | None = None
+    duration: str | None = None
+    raw: dict[str, Any] = field(default_factory=dict)
+
+    def to_row(self) -> dict[str, Any]:
+        d = asdict(self)
+        d["eligible_countries"] = list(self.eligible_countries)
+        d["eligible_disciplines"] = list(self.eligible_disciplines)
+        d["eligibility_conditions"] = list(self.eligibility_conditions)
         return d
 
 

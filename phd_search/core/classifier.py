@@ -16,12 +16,13 @@ def _tokenize(text: str) -> set[str]:
 
 
 @lru_cache(maxsize=1)
-def _compiled() -> tuple[list[tuple[str, list[str]]], float, float]:
+def _compiled() -> tuple[list[tuple[str, list[str]]], float, float, str]:
     cfg = disciplines_config()
     fields = [(f["name"], list(f.get("keywords", []))) for f in cfg.get("fields", [])]
     min_conf = float(cfg.get("min_confidence", 0.25))
     prior_conf = float(cfg.get("prior_confidence", 0.35))
-    return fields, min_conf, prior_conf
+    unknown = cfg.get("unknown_field_label", "Other")
+    return fields, min_conf, prior_conf, unknown
 
 
 def classify(text: str, prior_fields: list[str] | None = None) -> list[tuple[str, float]]:
@@ -30,10 +31,15 @@ def classify(text: str, prior_fields: list[str] | None = None) -> list[tuple[str
     Multi-word phrase keywords are matched on the raw lowercased text; single-word
     keywords are matched as tokens. Confidence is a simple matched-keyword ratio.
     Slug/tag priors are added at a lower confidence when no direct hits occur.
+
+    A "direct hit" is a match with confidence above the configured minimum. A weak
+    generic hit (e.g. "policy" -> "Social Sciences (generic)" with confidence
+    below ``min_confidence``) is therefore treated as no direct hit, so discipline
+    priors are still applied.
     """
+    fields, min_conf, prior_conf, unknown_label = _compiled()
     if not text:
-        return [("Social Sciences (generic)", 1.0)]
-    fields, min_conf, prior_conf = _compiled()
+        return [(unknown_label, 1.0)]
     lower = text.lower()
     tokens = _tokenize(lower)
     word_count = max(len(tokens), 1)
@@ -52,26 +58,35 @@ def classify(text: str, prior_fields: list[str] | None = None) -> list[tuple[str
             conf = min(1.0, hits / max(word_count * 0.15, 3.0))
             scored.append((name, round(conf, 3)))
 
-    # Priors are a fallback signal: add them when there are no *specific* (non-generic)
-    # direct hits — the slug/tag we reached the advert through is a stronger field signal
-    # than a weak generic-keyword match.
-    specific = [n for n, _ in scored if n != "Social Sciences (generic)"]
+    # Drop sub-threshold generic/unknown hits before deciding whether priors are
+    # needed. A weak "policy" -> "Social Sciences (generic)" hit should not
+    # block discipline priors from being applied.
+    scored = [(n, c) for n, c in scored if c >= min_conf]
+
+    # Priors are a fallback signal: add them when there are no *specific* direct
+    # hits — the slug/tag we reached the advert through is a stronger field signal
+    # than a weak generic/unknown-keyword match.
+    unknown_or_generic = {unknown_label, "Social Sciences (generic)"}
+    specific = [n for n, _ in scored if n not in unknown_or_generic]
     if not specific and prior_fields:
-        # Replace a lone generic hit with the more informative slug priors.
-        scored = [(n, c) for n, c in scored if n != "Social Sciences (generic)"]
+        scored = [(n, c) for n, c in scored if n not in unknown_or_generic]
         for f in prior_fields:
             scored.append((f, prior_conf))
 
-    scored = [(n, c) for n, c in scored if c >= min_conf]
     scored.sort(key=lambda x: x[1], reverse=True)
     if not scored:
-        scored = [("Social Sciences (generic)", 1.0)]
+        scored = [(unknown_label, 1.0)]
     return scored
 
 
 def discipline_fields() -> list[tuple[str, list[str]]]:
     _compiled.cache_clear()
     return _compiled()[0]
+
+
+def unknown_field_label() -> str:
+    """Return the configured label for text that matches no discipline keyword."""
+    return _compiled()[3]
 
 
 def slug_prior(slug: str) -> list[str]:

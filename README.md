@@ -30,14 +30,13 @@ python -m phd_search harvest-supervisors   # mine advert/project pages for super
 python -m phd_search enrich-supervisors     # fill email + expertise from profile pages
 python -m phd_search scrape findaphd  # best-effort; may yield 0 if Cloudflare blocks
 python -m phd_search scrape uni-direct  # QUB + Ulster (NINE DTP partners)
-python -m phd_search expire            # mark missed rows expired/closed
 python -m phd_search serve            # http://localhost:8000
 ```
 
 Or, as a single end-to-end command:
 
 ```bash
-python -m phd_search refresh           # scrape all sources + harvest + enrich + expire
+python -m phd_search refresh           # scrape all sources + harvest + enrich (per-source expiry runs as each source finishes)
 ```
 
 ## Commands
@@ -50,8 +49,7 @@ python -m phd_search refresh           # scrape all sources + harvest + enrich +
 | `harvest-supervisors` | Mine each studentship's detail/project page for supervisor name/email/profile. |
 | `enrich-supervisors` | Two-hop scrape to fill supervisor email + expertise from profile pages. |
 | `repair-supervisors` | Recover real supervisor names where a source grabbed a non-person link. |
-| `refresh` | Full re-run: scrape all sources → harvest → enrich → expire. The command to run each cycle. |
-| `expire` | Mark studentships not re-seen this run as `closed`/`expired`. |
+| `refresh` | Full re-run: scrape all sources → harvest → enrich. Stale rows are closed/expired per source as each source finishes (never globally — see ADR-0005). The command to run each cycle. |
 | `stats` | Print summary statistics (counts by source/country, supervisors with email). |
 | `serve` | Serve the local web app (binds 127.0.0.1). |
 | `export-csv` | Export studentships (joins supervisor email/expertise/profile) with a personal-use warning header. `--all` or `--open-only`. |

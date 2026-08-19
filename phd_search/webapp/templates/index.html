@@ -11,6 +11,7 @@
       <i data-lucide="arrow-right" data-lucide-size="20" aria-hidden="true"></i>
     </button>
     {% if filters.country %}<input type="hidden" name="country" value="{{ filters.country }}">{% endif %}
+    {% if filters.university %}<input type="hidden" name="university" value="{{ filters.university }}">{% endif %}
     {% if filters.discipline %}<input type="hidden" name="discipline" value="{{ filters.discipline }}">{% endif %}
     {% if filters.source %}<input type="hidden" name="source" value="{{ filters.source }}">{% endif %}
     {% if filters.deadline_from %}<input type="hidden" name="deadline_from" value="{{ filters.deadline_from }}">{% endif %}
@@ -41,7 +42,15 @@
 {% include "_filters.html" %}
 
 <div class="toolbar">
-  <p class="count">{{ rows|length }} result{{ 's' if rows|length != 1 else '' }}</p>
+  <p class="count">
+    {% if pagination.total > 0 %}
+      Showing {{ (pagination.page - 1) * pagination.per_page + 1 }}–
+      {{ [(pagination.page * pagination.per_page), pagination.total]|min }}
+      of {{ pagination.total }} result{{ 's' if pagination.total != 1 else '' }}
+    {% else %}
+      0 results
+    {% endif %}
+  </p>
 </div>
 
 <div class="table-wrap">
@@ -102,4 +111,40 @@
     </tbody>
   </table>
 </div>
+
+{% if pagination.total_pages > 1 %}
+<nav class="pagination" aria-label="Results pages">
+  {% set base_qs = [] %}
+  {% for k, v in filters.items() %}
+    {% if v and k != 'page' %}{% set _ = base_qs.append(k + '=' + v|string|urlencode) %}{% endif %}
+  {% endfor %}
+  {% set base_qs = base_qs|join('&') %}
+
+  {% if pagination.has_prev %}
+    <a class="page-link" href="?{% if base_qs %}{{ base_qs }}&{% endif %}page={{ pagination.page - 1 }}">
+      <i data-lucide="chevron-left" data-lucide-size="16" aria-hidden="true"></i> Previous
+    </a>
+  {% else %}
+    <span class="page-link disabled"><i data-lucide="chevron-left" data-lucide-size="16" aria-hidden="true"></i> Previous</span>
+  {% endif %}
+
+  {% for p in range(1, pagination.total_pages + 1) %}
+    {% if p == pagination.page %}
+      <span class="page-link current" aria-current="page">{{ p }}</span>
+    {% elif p <= 3 or p >= pagination.total_pages - 2 or (p - pagination.page)|abs <= 1 %}
+      <a class="page-link" href="?{% if base_qs %}{{ base_qs }}&{% endif %}page={{ p }}">{{ p }}</a>
+    {% elif p == 4 or p == pagination.total_pages - 3 %}
+      <span class="page-link ellipsis">…</span>
+    {% endif %}
+  {% endfor %}
+
+  {% if pagination.has_next %}
+    <a class="page-link" href="?{% if base_qs %}{{ base_qs }}&{% endif %}page={{ pagination.page + 1 }}">
+      Next <i data-lucide="chevron-right" data-lucide-size="16" aria-hidden="true"></i>
+    </a>
+  {% else %}
+    <span class="page-link disabled">Next <i data-lucide="chevron-right" data-lucide-size="16" aria-hidden="true"></i></span>
+  {% endif %}
+</nav>
+{% endif %}
 {% endblock %}

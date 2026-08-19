@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}{{ row.title }}{% endblock %}
+{% block content %}
+<article class="detail">
+  <a href="/funding" class="detail-back">
+    <i data-lucide="arrow-left" data-lucide-size="16" aria-hidden="true"></i>
+    Back to funding
+  </a>
+
+  <header class="detail-header">
+    <div class="detail-badges">
+      <span class="badge info">{{ row.hei_name }}</span>
+      {% if row.is_phd_relevant %}<span class="badge funded">PhD / doctoral</span>{% endif %}
+    </div>
+
+    <h1 class="detail-title">{{ row.title }}</h1>
+
+    {% if row.funding_body %}
+    <p class="detail-subtitle">{{ row.funding_body }}</p>
+    {% endif %}
+
+    <div class="detail-actions">
+      {% if row.application_url %}
+      <a class="btn btn-primary" href="{{ row.application_url }}" target="_blank" rel="noopener">
+        <i data-lucide="file-text" data-lucide-size="16" aria-hidden="true"></i>
+        Apply / more info
+      </a>
+      {% endif %}
+      <a class="btn btn-secondary" href="{{ row.page_url }}" target="_blank" rel="noopener">
+        <i data-lucide="external-link" data-lucide-size="16" aria-hidden="true"></i>
+        View original page
+      </a>
+    </div>
+  </header>
+
+  <div class="detail-card">
+    <section class="detail-section">
+      <h3>Overview</h3>
+      <div class="meta-grid">
+        <dl class="meta-item">
+          <dt>Deadline</dt>
+          <dd><strong>{{ row.application_deadline or '—' }}</strong></dd>
+        </dl>
+        <dl class="meta-item">
+          <dt>Amount</dt>
+          <dd>{{ row.funding_amount or '—' }}</dd>
+        </dl>
+        <dl class="meta-item">
+          <dt>Duration</dt>
+          <dd>{{ row.duration or '—' }}</dd>
+        </dl>
+        <dl class="meta-item">
+          <dt>Eligible fee statuses</dt>
+          <dd>{{ row.eligible_countries|join(', ') or '—' }}</dd>
+        </dl>
+        <dl class="meta-item">
+          <dt>Eligible disciplines</dt>
+          <dd>{{ row.eligible_disciplines|join(', ') or 'University-wide' }}</dd>
+        </dl>
+        <dl class="meta-item">
+          <dt>Eligibility conditions</dt>
+          <dd>{{ row.eligibility_conditions|join(', ') or '—' }}</dd>
+        </dl>
+      </div>
+    </section>
+
+    {% if row.description %}
+    <section class="detail-section">
+      <h3>Description</h3>
+      <p>{{ row.description }}</p>
+    </section>
+    {% endif %}
+
+    <section class="detail-section">
+      <h3>Potential matching studentships</h3>
+      {% if row.linked_studentships %}
+      <p class="muted">
+        These links are <strong>potential</strong> matches based on university and discipline overlap.
+        Funding pages often list broad disciplines rather than specific projects.
+      </p>
+      <ul class="related-list">
+        {% for s in row.linked_studentships %}
+        <li>
+          <a href="/studentship/{{ s.id }}">{{ s.title }}</a>
+          <span class="muted">· {{ s.university_name }}</span>
+          {% if s.match_reason %}<span class="badge info">{{ s.match_reason.replace('_', ' ') }}</span>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted">No open studentships at this university currently match this funding page.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <details class="raw-debug">
+    <summary>Raw record (debug)</summary>
+    <pre>{{ row.raw_json }}</pre>
+  </details>
+
+  <p class="privacy-note">
+    <strong>Personal use only.</strong> Funding details are for your personal search use — verify deadlines and eligibility on the official page.
+  </p>
+</article>
+{% endblock %}

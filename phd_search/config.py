@@ -88,6 +88,11 @@ def scraper_enforce_countries() -> bool:
     return bool(settings().get("scraper_enforce_countries", True))
 
 
+def skip_past_deadline() -> bool:
+    """Whether the runner should drop studentships whose deadline has already passed."""
+    return bool(settings().get("skip_past_deadline", True))
+
+
 def auto_refresh_on_stale() -> bool:
     """Whether run.sh should auto-refresh when the newest open studentship is stale."""
     return bool(settings().get("auto_refresh_on_stale", True))

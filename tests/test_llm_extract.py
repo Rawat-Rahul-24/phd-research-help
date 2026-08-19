@@ -97,3 +97,52 @@ async def test_extract_project_links_returns_list():
     links = await extract_project_links(FakeLLM(response), "listing text", "https://uni.ac.uk/list")
     assert len(links) == 2
     assert links[0] == {"title": "Project A", "url": "/phd/a"}
+
+
+async def test_classify_page_and_links_returns_typed_links():
+    from phd_search.core.llm_extract import classify_page_and_links
+
+    response = json.dumps(
+        {
+            "page_type": "listing",
+            "reason": "Index of PhD projects",
+            "links": [
+                {"url": "/phd/a", "type": "opportunity"},
+                {"url": "/funding", "type": "funding_info"},
+            ],
+        }
+    )
+    result = await classify_page_and_links(
+        FakeLLM(response), "listing text", "https://uni.ac.uk/list", [
+            {"title": "Project A", "url": "/phd/a"},
+            {"title": "Funding", "url": "/funding"},
+        ]
+    )
+    assert result["page_type"] == "listing"
+    assert result["links"][0]["type"] == "opportunity"
+    assert result["links"][1]["type"] == "funding_info"
+
+
+async def test_extract_funding_info_parses_phd_relevance():
+    from phd_search.core.llm_extract import extract_funding_info
+
+    response = json.dumps(
+        {
+            "title": "ESRC Doctoral Studentship",
+            "funding_body": "ESRC",
+            "description": "Full studentship for doctoral research in social sciences.",
+            "is_phd_relevant": True,
+            "eligible_countries": ["Home", "Overseas"],
+            "eligible_disciplines": ["Economics", "Migration Studies"],
+            "eligibility_conditions": ["First-class honours"],
+            "application_deadline": "2026-01-31",
+            "application_url": "https://uni.ac.uk/apply",
+            "funding_amount": "£18000",
+            "duration": "3 years",
+        }
+    )
+    result = await extract_funding_info(FakeLLM(response), "page text", "https://uni.ac.uk/funding", "Uni X")
+    assert result["title"] == "ESRC Doctoral Studentship"
+    assert result["is_phd_relevant"] is True
+    assert result["eligible_disciplines"] == ["Economics", "Migration Studies"]
+    assert result.get("_llm_error") is None

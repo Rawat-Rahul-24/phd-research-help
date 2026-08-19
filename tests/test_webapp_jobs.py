@@ -87,21 +87,6 @@ def test_job_scrape_heis(client, monkeypatch):
     assert "5 new" in final["message"]
 
 
-def test_job_expire(client, monkeypatch):
-    async def fake_expire():
-        return 4
-
-    monkeypatch.setattr("phd_search.webapp.jobs.runner.expire", fake_expire)
-
-    res = client.post("/api/jobs/expire")
-    assert res.status_code == 202
-    job_id = res.json()["job_id"]
-
-    final = _wait_for_done(job_id, client)
-    assert final["status"] == "done"
-    assert "4" in final["message"]
-
-
 def test_job_status_404(client):
     res = client.get("/api/jobs/not-a-job")
     assert res.status_code == 404
@@ -197,7 +182,7 @@ def test_api_jobs_list_returns_recent_jobs(client, monkeypatch):
     job1.message = "Refresh complete"
     job1.finished_at = "2026-07-12T12:00:00"
 
-    job2 = jobs.create_job("expire")
+    job2 = jobs.create_job("scrape-heis")
     job2.status = "running"
 
     res = client.get("/api/jobs")
@@ -205,7 +190,7 @@ def test_api_jobs_list_returns_recent_jobs(client, monkeypatch):
     data = res.json()
     commands = {j["command"] for j in data}
     assert "refresh" in commands
-    assert "expire" in commands
+    assert "scrape-heis" in commands
     statuses = {j["command"]: j["status"] for j in data}
     assert statuses.get("refresh") == "done"
-    assert statuses.get("expire") == "running"
+    assert statuses.get("scrape-heis") == "running"

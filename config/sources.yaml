@@ -63,7 +63,30 @@ sources:
     max_detail_pages_per_hei: 50
     llm_enabled: true
     llm_max_pages_per_hei: 50
-    heis: []
+    listing_depth: 1
+    max_listing_pages: 20
+    max_opportunity_pages: 50
+    max_pages_per_hei: 100
+    require_discipline_match: true
+    heis:
+    - name: University of Glasgow
+      country: Scotland
+      listing_url: https://www.gla.ac.uk/postgraduate/research/
+      listing_depth: 2
+      max_listing_pages: 250
+      max_opportunity_pages: 200
+      max_pages_per_hei: 250
+      llm_max_sections_per_page: 50
+      use_llm: true
+      keep_unmatched: false
+      default_deadline: '2027-12-31'
+      seed_urls:
+      - https://www.gla.ac.uk/schools/engineering/phdopportunities/
+      - https://www.gla.ac.uk/colleges/socialsciences/studentfundingopportunities/postgraduateresearch/latestphdopportunities/
+      - https://www.gla.ac.uk/scholarships/stfc/
+      - https://www.gla.ac.uk/scholarships/mccune-smith/
+      - https://www.gla.ac.uk/scholarships/alumnidiscount/
+      - https://www.gla.ac.uk/colleges/socialsciences/studentfundingopportunities/postgraduateresearch/sanctuaryphdscholarship/
   ukri:
     enabled: true
     rate_limit_seconds: 2.0

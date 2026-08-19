@@ -114,8 +114,8 @@ def test_list_shortlisted_only_returns_starred(db):
 def test_query_studentships_includes_shortlist_columns(db):
     sid = db.execute("SELECT id FROM studentships LIMIT 1").fetchone()["id"]
     store.set_shortlist(db, sid, starred=True, comment="q")
-    rows = queries.query_studentships(db, limit=10)
-    starred = next(r for r in rows if r["id"] == sid)
+    result = queries.query_studentships(db, limit=10)
+    starred = next(r for r in result["rows"] if r["id"] == sid)
     assert starred["starred"] == 1
     assert starred["comment"] == "q"
 

@@ -29,9 +29,9 @@ def test_priors_not_added_when_direct_hit_exists():
     assert "Human Geography" not in names
 
 
-def test_empty_text_returns_generic():
+def test_empty_text_returns_unknown_label():
     res = classifier.classify("")
-    assert res == [("Social Sciences (generic)", 1.0)]
+    assert res == [("Other", 1.0)]
 
 
 def test_multiple_fields():

@@ -53,6 +53,11 @@ findaphd_tag_map:
   Tourism: [Tourism Studies]
   Environmental: [Environmental Science, "Geography and Environment"]
 
+# Label used when no configured discipline keyword matches the text.
+# Rows carrying only this label are considered out of scope and are skipped
+# by the HEI-generic scraper unless the HEI sets keep_unmatched: true.
+unknown_field_label: Other
+
 # Minimum confidence to keep a field tag.
 min_confidence: 0.25
 # Confidence assigned to slug/tag priors when no direct keyword hit.

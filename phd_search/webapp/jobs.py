@@ -119,24 +119,6 @@ async def run_scrape_sources(job: Job, sources: list[str], *, refresh: bool = Fa
         job.finished_at = datetime.now().isoformat(timespec="seconds")
 
 
-async def run_expire(job: Job) -> None:
-    job.status = "running"
-    job.progress = {"phase": "running", "detail": "Expiring stale rows"}
-    try:
-        changed = await _run_with_caches_cleared(runner.expire())
-        job.status = "done"
-        job.message = f"Marked {changed} rows closed/expired."
-        job.progress = {"phase": "done", "detail": f"{changed} rows expired"}
-        job.result = {"expired": changed}
-    except Exception as e:  # noqa: BLE001
-        job.status = "failed"
-        job.message = f"Expire failed: {e}"
-        job.progress = {"phase": "failed", "detail": str(e)}
-        log_error("Background expire job failed", context={"job_id": job.id, "command": job.command}, exc=e)
-    finally:
-        job.finished_at = datetime.now().isoformat(timespec="seconds")
-
-
 def start_job(command: str, *, refresh: bool | None = None, sources: list[str] | None = None) -> Job:
     job = create_job(command)
     if command == "refresh":
@@ -147,8 +129,6 @@ def start_job(command: str, *, refresh: bool | None = None, sources: list[str] |
         if not sources:
             raise ValueError("scrape-sources requires a non-empty sources list")
         coro = run_scrape_sources(job, sources, refresh=refresh if refresh is not None else False)
-    elif command == "expire":
-        coro = run_expire(job)
     else:
         raise ValueError(f"Unknown job command: {command}")
     # Fire-and-forget; the route returns 202 immediately.

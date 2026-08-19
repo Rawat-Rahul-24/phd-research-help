@@ -47,17 +47,10 @@
     <button class="btn btn-secondary" data-job-command="scrape-heis">Scrape HEIs</button>
   </div>
 
-  <div class="tool-card">
-    <span class="tool-card-icon expire" aria-hidden="true"><i data-lucide="trash-2" data-lucide-size="24"></i></span>
-    <h3>Remove expired</h3>
-    <p>Mark studentships not re-seen this cycle as closed or expired without re-scraping.</p>
-    <button class="btn btn-secondary" data-job-command="expire">Remove expired</button>
-  </div>
-
   <div class="tool-card wide">
     <span class="tool-card-icon sources" aria-hidden="true"><i data-lucide="list-checks" data-lucide-size="24"></i></span>
     <h3>Scrape selected sources</h3>
-    <p>Run only the sources you choose. Partial scrapes do not harvest supervisors or expire old rows.</p>
+    <p>Run only the sources you choose. Stale rows for the selected sources are marked closed/expired; other sources are left untouched. Partial scrapes do not harvest supervisors.</p>
     <form id="scrape-sources-form" class="source-checkboxes">
       {% for source in sources %}
       <label class="source-checkbox">

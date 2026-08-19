@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#4f46e5">
   <title>{% block title %}phd-search-help{% endblock %}</title>
-  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/style.css?v=3">
   <script src="https://unpkg.com/lucide@latest" defer></script>
 </head>
 <body>
@@ -24,6 +24,10 @@
           <i data-lucide="bookmark" data-lucide-size="16" aria-hidden="true"></i>
           <span>Shortlist</span>
         </a>
+        <a href="/funding" {% if request.url.path.startswith('/funding') %}aria-current="page"{% endif %}>
+          <i data-lucide="banknote" data-lucide-size="16" aria-hidden="true"></i>
+          <span>Funding</span>
+        </a>
         <a href="/heis" {% if request.url.path.startswith('/heis') %}aria-current="page"{% endif %}>
           <i data-lucide="school" data-lucide-size="16" aria-hidden="true"></i>
           <span>HEIs</span>
@@ -41,6 +45,6 @@
   <footer>
     <p>Local-only tool. Data scraped for personal research; do not republish. See README.</p>
   </footer>
-  <script src="/static/app.js" defer></script>
+  <script src="/static/app.js?v=2" defer></script>
 </body>
 </html>

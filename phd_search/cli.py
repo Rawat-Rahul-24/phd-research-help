@@ -114,15 +114,6 @@ def repair_supervisors_cmd(refresh: bool = typer.Option(False, "--refresh")):
     )
 
 
-@app.command("expire")
-def expire_cmd():
-    """Mark studentships not seen this run as closed/expired."""
-    from .core import runner
-
-    changed = asyncio.run(runner.expire())
-    console.print(f"[yellow]Marked[/yellow] {changed} rows closed/expired.")
-
-
 @app.command("stats")
 def stats_cmd():
     """Print summary statistics."""

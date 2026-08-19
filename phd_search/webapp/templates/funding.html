@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}phd-search-help · funding{% endblock %}
+{% block content %}
+<h2 class="page-title">Funding & scholarships</h2>
+<p class="lead">PhD/doctoral funding bodies, scholarships and eligibility pages linked to matching studentships.</p>
+
+<div class="toolbar">
+  <p class="count">{{ rows|length }} funding record{{ 's' if rows|length != 1 else '' }}</p>
+</div>
+
+<div class="table-wrap">
+  <table class="results">
+    <thead>
+      <tr>
+        <th scope="col">Deadline</th>
+        <th scope="col">Funding / scholarship</th>
+        <th scope="col">University</th>
+        <th scope="col">Eligible disciplines</th>
+        <th scope="col">Amount</th>
+        <th scope="col">Linked studentships</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td class="deadline" data-label="Deadline">{{ r.application_deadline or '—' }}</td>
+        <td data-label="Funding">
+          <a href="/funding/{{ r.id }}">{{ r.title }}</a>
+          {% if r.funding_body %}<br><span class="muted">{{ r.funding_body }}</span>{% endif %}
+        </td>
+        <td data-label="University">{{ r.hei_name }}</td>
+        <td class="fields" data-label="Eligible disciplines">
+          {% if r.eligible_disciplines %}
+            <span class="discipline-list" title="{{ r.eligible_disciplines }}">{{ r.eligible_disciplines }}</span>
+          {% else %}
+            <span class="muted">University-wide</span>
+          {% endif %}
+        </td>
+        <td data-label="Amount">{{ r.funding_amount or '—' }}</td>
+        <td data-label="Linked studentships">
+          {% if r.linked_count %}
+            <span class="badge info">{{ r.linked_count }} potential match{{ 'es' if r.linked_count != 1 else '' }}</span>
+          {% else %}
+            <span class="muted">—</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+      {% if not rows %}
+      <tr>
+        <td colspan="6">
+          <div class="empty">
+            <div class="empty-icon">🏦</div>
+            <h3>No funding records yet</h3>
+            <p>Run a HEI scrape with the generic source to discover funding pages.</p>
+          </div>
+        </td>
+      </tr>
+      {% endif %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -23,8 +23,18 @@ def normalize(text: str | None) -> str:
     return " ".join(tokens)
 
 
-def dedupe_key(university: str, title: str, supervisor: str | None, deadline: str | None = None) -> str:
-    """Stable dedupe key. Falls back to deadline when supervisor is unknown."""
+def dedupe_key(
+    university: str,
+    title: str,
+    supervisor: str | None,
+    deadline: str | None = None,
+    extra: str | None = None,
+) -> str:
+    """Stable dedupe key. Falls back to deadline when supervisor is unknown.
+
+    ``extra`` is an optional disambiguator for cases where several distinct
+    opportunities share the same page URL (e.g. a grouped/accordion page).
+    """
     norm_uni = normalize(university)
     norm_title = normalize(title)
     norm_sup = normalize(supervisor) if supervisor else ""
@@ -32,6 +42,8 @@ def dedupe_key(university: str, title: str, supervisor: str | None, deadline: st
         basis = f"{norm_uni}|{norm_title}|{norm_sup}"
     else:
         basis = f"{norm_uni}|{norm_title}|{deadline or ''}"
+    if extra:
+        basis = f"{basis}|{normalize(extra)}"
     return hashlib.sha1(basis.encode("utf-8")).hexdigest()
 
 

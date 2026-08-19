@@ -386,6 +386,53 @@ main {
   box-shadow: 0 0 0 3px var(--primary-100);
 }
 
+/* Searchable combobox (university / HEI filter). */
+.combo {
+  position: relative;
+  display: inline-block;
+  min-width: 200px;
+  flex: 0 1 220px;
+}
+
+.combo-input {
+  width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  flex: none;
+}
+
+.combo-list {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  right: 0;
+  z-index: 50;
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+}
+
+.combo-option {
+  padding: var(--space-2) var(--space-3);
+  font-size: 14px;
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.combo-option.active,
+.combo-option:hover {
+  background: var(--primary-100);
+}
+
 .filter-row label {
   display: flex;
   flex-direction: column;
@@ -469,6 +516,58 @@ main {
   margin: 0;
 }
 
+/* Pagination ------------------------------------------------------------- */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-5);
+  padding: var(--space-3);
+}
+
+.page-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  text-decoration: none;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.page-link:hover:not(.disabled):not(.current) {
+  background: var(--primary-50);
+  color: var(--primary-700);
+  border-color: var(--primary-200);
+}
+
+.page-link.current {
+  background: var(--primary-600);
+  color: #fff;
+  border-color: var(--primary-600);
+  font-weight: 700;
+}
+
+.page-link.disabled {
+  color: var(--gray-400);
+  background: var(--gray-50);
+  cursor: default;
+}
+
+.page-link.ellipsis {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  cursor: default;
+}
+
 /* Data table ------------------------------------------------------------- */
 .table-wrap {
   background: var(--panel);
@@ -534,6 +633,19 @@ td.deadline {
   font-variant-numeric: tabular-nums;
   color: var(--ink-secondary);
   font-size: 13px;
+}
+
+.discipline-list {
+  display: -webkit-box;
+  display: box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: break-word;
+  line-height: 1.5;
+  max-height: 4.6em; /* fallback for browsers without line-clamp */
 }
 
 td.fields,
@@ -896,6 +1008,31 @@ header nav a i[data-lucide] { width: 16px !important; height: 16px !important; }
 }
 
 .detail-section:last-child { border-bottom: none; }
+
+.related-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.related-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.related-list li:last-child { border-bottom: none; }
+
+.related-list a {
+  font-weight: 500;
+  text-decoration: none;
+}
 
 .detail-section h3 {
   margin: 0 0 var(--space-4);

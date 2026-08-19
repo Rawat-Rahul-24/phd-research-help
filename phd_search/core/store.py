@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from collections.abc import Iterable
 from contextlib import contextmanager
@@ -10,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from ..config import db_path
-from .models import SourceRun, Studentship, Supervisor, University
+from .models import FundingInfo, SourceRun, Studentship, Supervisor, University
 from .normalize import dedupe_key, title_norm
 
 SCHEMA = """
@@ -102,6 +103,38 @@ CREATE TABLE IF NOT EXISTS run_log (
     error_log TEXT                  -- JSON array
 );
 
+CREATE TABLE IF NOT EXISTS funding_info (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    hei_name TEXT NOT NULL,
+    country TEXT,
+    title TEXT NOT NULL,
+    funding_body TEXT,
+    description TEXT,
+    is_phd_relevant INTEGER NOT NULL DEFAULT 0,
+    eligible_countries TEXT,        -- JSON array
+    eligible_disciplines TEXT,      -- JSON array
+    eligibility_conditions TEXT,    -- JSON array
+    application_deadline TEXT,
+    application_url TEXT,
+    funding_amount TEXT,
+    duration TEXT,
+    page_url TEXT NOT NULL,
+    source TEXT NOT NULL,
+    raw_json TEXT,
+    first_seen TEXT NOT NULL,
+    last_seen TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'open'
+);
+
+CREATE TABLE IF NOT EXISTS studentship_funding_info (
+    studentship_id INTEGER NOT NULL REFERENCES studentships(id) ON DELETE CASCADE,
+    funding_info_id INTEGER NOT NULL REFERENCES funding_info(id) ON DELETE CASCADE,
+    match_reason TEXT NOT NULL DEFAULT 'discipline_country_eligibility',  -- e.g., explicit_title_match, discipline_country_eligibility
+    PRIMARY KEY (studentship_id, funding_info_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_funding_info_hei ON funding_info(hei_name);
+CREATE INDEX IF NOT EXISTS idx_funding_info_status ON funding_info(status);
 CREATE INDEX IF NOT EXISTS idx_shortlist_starred ON shortlist(starred);
 CREATE INDEX IF NOT EXISTS idx_studentships_country ON studentships(country);
 CREATE INDEX IF NOT EXISTS idx_studentships_uni ON studentships(university_name);
@@ -406,7 +439,9 @@ def upsert_studentship(
 ) -> tuple[bool, int]:
     """Upsert by dedupe_key. Returns (is_new, studentship_id). Updates last_seen on conflict."""
     now = _now()
-    key = dedupe_key(s.university_name, s.title, s.supervisor_name, s.deadline)
+    key = dedupe_key(
+        s.university_name, s.title, s.supervisor_name, s.deadline, extra=s.dedupe_hint
+    )
     existing = conn.execute("SELECT id FROM studentships WHERE dedupe_key=?", (key,)).fetchone()
 
     if existing:
@@ -542,15 +577,47 @@ def list_shortlisted(conn: sqlite3.Connection) -> list[dict[str, Any]]:
 
 # --- Status sweep ----------------------------------------------------------
 
-def expire_unseen(conn: sqlite3.Connection, run_started_at: str, today_iso: str) -> int:
-    """Mark studentships not re-seen this run as closed/expired. Returns count changed."""
+def expire_unseen(
+    conn: sqlite3.Connection, run_started_at: str, today_iso: str, source: str | None = None
+) -> int:
+    """Mark studentships not re-seen this run as closed/expired. Returns count changed.
+
+    If ``source`` is provided, only rows from that source are touched.
+    """
+    if source:
+        where_clause = "source=? AND last_seen < ? AND status='open'"
+        params = (today_iso, today_iso, today_iso, source, run_started_at)
+    else:
+        where_clause = "last_seen < ? AND status='open'"
+        params = (today_iso, today_iso, today_iso, run_started_at)
     cur = conn.execute(
-        """UPDATE studentships SET status=
+        f"""UPDATE studentships SET status=
            CASE WHEN deadline IS NOT NULL AND deadline < ? THEN 'expired' ELSE 'closed' END,
            deadline_passed_at=CASE WHEN deadline IS NOT NULL AND deadline < ? THEN ? ELSE deadline_passed_at END
-           WHERE last_seen < ? AND status='open'""",
-        (today_iso, today_iso, today_iso, run_started_at),
+           WHERE {where_clause}""",
+        params,
     )
+    conn.commit()
+    return cur.rowcount
+
+
+def expire_unseen_funding_info(
+    conn: sqlite3.Connection, run_started_at: str, source: str | None = None
+) -> int:
+    """Mark funding-info rows not re-seen this run as closed. Returns count changed.
+
+    If ``source`` is provided, only rows from that source are touched.
+    """
+    if source:
+        cur = conn.execute(
+            "UPDATE funding_info SET status='closed' WHERE source=? AND last_seen < ? AND status='open'",
+            (source, run_started_at),
+        )
+    else:
+        cur = conn.execute(
+            "UPDATE funding_info SET status='closed' WHERE last_seen < ? AND status='open'",
+            (run_started_at,),
+        )
     conn.commit()
     return cur.rowcount
 
@@ -570,6 +637,243 @@ def log_run(conn: sqlite3.Connection, run: SourceRun) -> None:
         ),
     )
     conn.commit()
+
+
+# --- Funding info ----------------------------------------------------------
+
+def upsert_funding_info(conn: sqlite3.Connection, f: FundingInfo) -> tuple[bool, int]:
+    """Upsert by page_url. Returns (is_new, funding_info_id)."""
+    now = _now()
+    existing = conn.execute(
+        "SELECT id FROM funding_info WHERE page_url=? AND hei_name=?",
+        (f.page_url, f.university_name),
+    ).fetchone()
+
+    if existing:
+        conn.execute(
+            """UPDATE funding_info SET
+               title=?, funding_body=COALESCE(?, funding_body), description=COALESCE(?, description),
+               is_phd_relevant=?, eligible_countries=?, eligible_disciplines=?, eligibility_conditions=?,
+               application_deadline=COALESCE(?, application_deadline),
+               application_url=COALESCE(?, application_url),
+               funding_amount=COALESCE(?, funding_amount),
+               duration=COALESCE(?, duration),
+               raw_json=?, last_seen=?, status=CASE WHEN ?='open' THEN 'open' ELSE status END
+               WHERE id=?""",
+            (
+                f.title, f.funding_body, f.description,
+                int(bool(f.is_phd_relevant)),
+                json.dumps(list(f.eligible_countries)),
+                json.dumps(list(f.eligible_disciplines)),
+                json.dumps(list(f.eligibility_conditions)),
+                f.application_deadline, f.application_url, f.funding_amount, f.duration,
+                json.dumps(_stamp_source(f.raw, f.source)), now, "open", existing["id"],
+            ),
+        )
+        return False, existing["id"]
+
+    cur = conn.execute(
+        """INSERT INTO funding_info
+           (hei_name, country, title, funding_body, description, is_phd_relevant,
+            eligible_countries, eligible_disciplines, eligibility_conditions,
+            application_deadline, application_url, funding_amount, duration,
+            page_url, source, raw_json, first_seen, last_seen, status)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'open')""",
+        (
+            f.university_name, f.country, f.title, f.funding_body, f.description,
+            int(bool(f.is_phd_relevant)),
+            json.dumps(list(f.eligible_countries)),
+            json.dumps(list(f.eligible_disciplines)),
+            json.dumps(list(f.eligibility_conditions)),
+            f.application_deadline, f.application_url, f.funding_amount, f.duration,
+            f.page_url, f.source, json.dumps(_stamp_source(f.raw, f.source)), now, now,
+        ),
+    )
+    return True, cur.lastrowid
+
+
+def ensure_funding_tables(conn: sqlite3.Connection) -> None:
+    """Idempotent migration: add funding_info and studentship_funding_info tables."""
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS funding_info (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            hei_name TEXT NOT NULL,
+            country TEXT,
+            title TEXT NOT NULL,
+            funding_body TEXT,
+            description TEXT,
+            is_phd_relevant INTEGER NOT NULL DEFAULT 0,
+            eligible_countries TEXT,
+            eligible_disciplines TEXT,
+            eligibility_conditions TEXT,
+            application_deadline TEXT,
+            application_url TEXT,
+            funding_amount TEXT,
+            duration TEXT,
+            page_url TEXT NOT NULL,
+            source TEXT NOT NULL,
+            raw_json TEXT,
+            first_seen TEXT NOT NULL,
+            last_seen TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open'
+        )"""
+    )
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS studentship_funding_info (
+            studentship_id INTEGER NOT NULL REFERENCES studentships(id) ON DELETE CASCADE,
+            funding_info_id INTEGER NOT NULL REFERENCES funding_info(id) ON DELETE CASCADE,
+            match_reason TEXT NOT NULL DEFAULT 'discipline_country_eligibility',
+            PRIMARY KEY (studentship_id, funding_info_id)
+        )"""
+    )
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_funding_info_hei ON funding_info(hei_name)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_funding_info_status ON funding_info(status)")
+    conn.commit()
+
+
+def link_studentship_funding(
+    conn: sqlite3.Connection,
+    studentship_id: int,
+    funding_info_id: int,
+    match_reason: str = "discipline_country_eligibility",
+) -> None:
+    conn.execute(
+        """INSERT INTO studentship_funding_info (studentship_id, funding_info_id, match_reason)
+           VALUES (?, ?, ?)
+           ON CONFLICT(studentship_id, funding_info_id) DO UPDATE SET match_reason=excluded.match_reason""",
+        (studentship_id, funding_info_id, match_reason),
+    )
+    conn.commit()
+
+
+def get_funding_for_studentship(conn: sqlite3.Connection, studentship_id: int) -> list[dict[str, Any]]:
+    rows = conn.execute(
+        """SELECT f.*, sf.match_reason
+           FROM studentship_funding_info sf
+           JOIN funding_info f ON f.id = sf.funding_info_id
+           WHERE sf.studentship_id = ? AND f.status = 'open'
+           ORDER BY f.application_deadline IS NULL, f.application_deadline ASC""",
+        (studentship_id,),
+    ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def get_studentships_for_funding(conn: sqlite3.Connection, funding_info_id: int) -> list[dict[str, Any]]:
+    rows = conn.execute(
+        """SELECT s.*, sf.match_reason
+           FROM studentship_funding_info sf
+           JOIN studentships s ON s.id = sf.studentship_id
+           WHERE sf.funding_info_id = ? AND s.status = 'open'
+           ORDER BY s.deadline IS NULL, s.deadline ASC""",
+        (funding_info_id,),
+    ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def list_funding_info(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+    rows = conn.execute(
+        """SELECT f.*,
+                  (SELECT COUNT(*) FROM studentship_funding_info sf WHERE sf.funding_info_id = f.id) AS linked_count
+           FROM funding_info f
+           WHERE f.status = 'open'
+           ORDER BY f.application_deadline IS NULL, f.application_deadline ASC, f.title ASC"""
+    ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def get_funding_info(conn: sqlite3.Connection, funding_info_id: int) -> dict[str, Any] | None:
+    row = conn.execute(
+        """SELECT f.*,
+                  (SELECT COUNT(*) FROM studentship_funding_info sf WHERE sf.funding_info_id = f.id) AS linked_count
+           FROM funding_info f
+           WHERE f.id = ?""",
+        (funding_info_id,),
+    ).fetchone()
+    if not row:
+        return None
+    d = dict(row)
+    d["eligible_countries"] = json.loads(d.get("eligible_countries") or "[]")
+    d["eligible_disciplines"] = json.loads(d.get("eligible_disciplines") or "[]")
+    d["eligibility_conditions"] = json.loads(d.get("eligibility_conditions") or "[]")
+    return d
+
+
+def recompute_funding_links(conn: sqlite3.Connection) -> int:
+    """Clear and rebuild potential studentship->funding_info links.
+
+    Links are created when:
+      * the funding row is PhD-relevant and open, and
+      * the studentship's university matches the funding HEI, and
+      * either an eligible discipline overlaps with the studentship's disciplines
+        (or the funding page lists no specific disciplines, in which case it is
+        treated as a university-wide potential match).
+    """
+    conn.execute("DELETE FROM studentship_funding_info")
+
+    funding_rows = conn.execute(
+        """SELECT id, hei_name, country, eligible_disciplines
+           FROM funding_info
+           WHERE status = 'open' AND is_phd_relevant = 1"""
+    ).fetchall()
+    if not funding_rows:
+        conn.commit()
+        return 0
+
+    studentship_rows = conn.execute(
+        """SELECT s.id, s.university_name, s.country,
+                  GROUP_CONCAT(d.name, ';') AS disciplines
+           FROM studentships s
+           LEFT JOIN studentship_disciplines sd ON sd.studentship_id = s.id
+           LEFT JOIN disciplines d ON d.id = sd.discipline_id
+           WHERE s.status = 'open'
+           GROUP BY s.id"""
+    ).fetchall()
+
+    links = 0
+    for f in funding_rows:
+        fund_disciplines = json.loads(f["eligible_disciplines"] or "[]")
+        for s in studentship_rows:
+            if not _names_match(f["hei_name"], s["university_name"]):
+                continue
+            if f["country"] and f["country"] != s["country"]:
+                continue
+            stud_disciplines = [d for d in (s["disciplines"] or "").split(";") if d]
+            reason = _funding_match_reason(stud_disciplines, fund_disciplines)
+            if reason:
+                link_studentship_funding(conn, s["id"], f["id"], reason)
+                links += 1
+
+    conn.commit()
+    return links
+
+
+def _funding_match_reason(
+    studentship_disciplines: list[str],
+    funding_disciplines: list[str],
+) -> str | None:
+    """Return a match reason if a funding row should link to a studentship."""
+    if funding_disciplines:
+        for fd in funding_disciplines:
+            nf = _norm_field(fd)
+            if len(nf) < 3:
+                continue
+            for sd in studentship_disciplines:
+                ns = _norm_field(sd)
+                if not ns:
+                    continue
+                if nf in ns or ns in nf:
+                    return "discipline_match"
+                f_tokens = {t for t in nf.split() if len(t) > 3}
+                s_tokens = {t for t in ns.split() if len(t) > 3}
+                if f_tokens & s_tokens:
+                    return "discipline_match"
+        return None
+    # No specific disciplines listed: treat as a university-wide potential match.
+    return "university_wide"
+
+
+def _norm_field(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
 
 
 def stats(conn: sqlite3.Connection) -> dict[str, Any]:

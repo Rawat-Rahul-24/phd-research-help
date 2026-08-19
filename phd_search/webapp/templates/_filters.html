@@ -21,6 +21,19 @@
       {% endfor %}
     </select>
 
+    <div class="combo" data-combo>
+      <input type="text" class="combo-input" autocomplete="off"
+             placeholder="All HEIs" aria-label="University / HEI"
+             value="{{ filters.university or '' }}" />
+      <input type="hidden" name="university" value="{{ filters.university or '' }}" />
+      <ul class="combo-list" role="listbox" aria-label="Universities" hidden>
+        <li class="combo-option" role="option" data-value="">All HEIs</li>
+        {% for u in universities %}
+        <li class="combo-option" role="option" data-value="{{ u }}">{{ u }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+
     <label>
       Deadline from
       <input type="date" name="deadline_from" value="{{ filters.deadline_from }}">
@@ -40,6 +53,7 @@
   {% set active = [] %}
   {% if filters.search %}{% set _ = active.append(('Search', 'search')) %}{% endif %}
   {% if filters.country %}{% set _ = active.append((filters.country, 'country')) %}{% endif %}
+  {% if filters.university %}{% set _ = active.append((filters.university, 'university')) %}{% endif %}
   {% if filters.discipline %}{% set _ = active.append((filters.discipline, 'discipline')) %}{% endif %}
   {% if filters.source %}{% set _ = active.append((filters.source, 'source')) %}{% endif %}
   {% if filters.deadline_from %}{% set _ = active.append(('From ' + filters.deadline_from, 'deadline_from')) %}{% endif %}

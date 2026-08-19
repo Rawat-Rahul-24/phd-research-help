@@ -61,8 +61,94 @@ document.addEventListener("DOMContentLoaded", () => {
     refreshJobList();
   }
 
+  document.querySelectorAll("[data-combo]").forEach(initCombo);
+
   addSpinnerStyles();
 });
+
+// ---- Searchable combobox (university / HEI filter) ------------------------
+
+function initCombo(combo) {
+  const input = combo.querySelector(".combo-input");
+  const hidden = combo.querySelector('input[type="hidden"]');
+  const list = combo.querySelector(".combo-list");
+  const options = Array.from(list.querySelectorAll(".combo-option"));
+  let activeIndex = -1;
+
+  function visibleOptions() {
+    return options.filter((o) => !o.hidden);
+  }
+
+  function filter(query) {
+    const q = query.trim().toLowerCase();
+    options.forEach((o) => {
+      o.hidden = q !== "" && !o.textContent.toLowerCase().includes(q);
+    });
+  }
+
+  function setActive(i) {
+    const vis = visibleOptions();
+    options.forEach((o) => o.classList.remove("active"));
+    if (vis.length === 0) { activeIndex = -1; return; }
+    activeIndex = (i + vis.length) % vis.length;
+    const el = vis[activeIndex];
+    el.classList.add("active");
+    el.scrollIntoView({ block: "nearest" });
+  }
+
+  function open() {
+    filter(input.value);
+    list.hidden = false;
+    setActive(0);
+  }
+
+  function close() {
+    list.hidden = true;
+    activeIndex = -1;
+    options.forEach((o) => o.classList.remove("active"));
+  }
+
+  function selectOption(opt) {
+    hidden.value = opt.dataset.value || "";
+    input.value = opt.dataset.value || "";
+    close();
+  }
+
+  input.addEventListener("focus", open);
+  input.addEventListener("input", () => {
+    // Clear the committed value while typing; only a pick re-sets it.
+    hidden.value = "";
+    filter(input.value);
+    list.hidden = false;
+    setActive(0);
+  });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (list.hidden) open();
+      else setActive(activeIndex + 1);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!list.hidden) setActive(activeIndex - 1);
+    } else if (e.key === "Enter") {
+      if (list.hidden) return;
+      e.preventDefault();
+      const vis = visibleOptions();
+      const pick = (activeIndex >= 0 && vis[activeIndex]) || (vis.length === 1 ? vis[0] : null);
+      if (pick) selectOption(pick);
+      else close();
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      close();
+    }
+  });
+  // mousedown (not click) so the input hasn't blurred away before we read it.
+  options.forEach((o) => o.addEventListener("mousedown", (e) => {
+    e.preventDefault();
+    selectOption(o);
+  }));
+  input.addEventListener("blur", close);
+}
 
 async function handleStarClick(event) {
   const btn = event.currentTarget;

@@ -47,9 +47,9 @@ def test_query_studentships_respects_allowed_countries(db):
         )
         store.upsert_studentship(db, s)
 
-    rows = queries.query_studentships(db, allowed_countries=["Scotland"], limit=10)
-    assert len(rows) == 1
-    assert rows[0]["country"] == "Scotland"
+    result = queries.query_studentships(db, allowed_countries=["Scotland"], limit=10)
+    assert len(result["rows"]) == 1
+    assert result["rows"][0]["country"] == "Scotland"
 
 
 def test_hesa_fallback_list_respects_enabled_countries(monkeypatch):

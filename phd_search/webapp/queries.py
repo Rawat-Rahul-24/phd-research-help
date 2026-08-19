@@ -12,6 +12,7 @@ def query_studentships(
     *,
     search: str | None = None,
     country: str | None = None,
+    university: str | None = None,
     discipline: str | None = None,
     deadline_from: str | None = None,
     deadline_to: str | None = None,
@@ -38,6 +39,9 @@ def query_studentships(
     if country:
         where.append("s.country = ?")
         params.append(country)
+    if university:
+        where.append("s.university_name = ?")
+        params.append(university)
     if source:
         where.append("s.source = ?")
         params.append(source)
@@ -53,6 +57,14 @@ def query_studentships(
         params.append(discipline)
     if funding_only:
         where.append("(s.funding_status IS NOT NULL OR s.funding_source IS NOT NULL)")
+
+    count_sql = f"""
+        SELECT COUNT(DISTINCT s.id) AS total
+        FROM studentships s
+        {joins}
+        WHERE {' AND '.join(where)}
+    """
+    total = conn.execute(count_sql, list(params)).fetchone()["total"]
 
     sql = f"""
         SELECT s.*, sup.email AS supervisor_email, sup.expertise AS supervisor_expertise,
@@ -73,7 +85,7 @@ def query_studentships(
     """
     params += [limit, offset]
     rows = conn.execute(sql, params).fetchall()
-    return [dict(r) for r in rows]
+    return {"rows": [dict(r) for r in rows], "total": total, "limit": limit, "offset": offset}
 
 
 def get_studentship(conn: sqlite3.Connection, studentship_id: int) -> dict[str, Any] | None:

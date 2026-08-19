@@ -95,6 +95,25 @@
       </div>
     </section>
 
+    {% if row.related_funding %}
+    <section class="detail-section">
+      <h3>Potential funding</h3>
+      <p class="muted">
+        These funding/scholarship pages at the same university <strong>may</strong> apply to this opportunity.
+        They are matched by discipline and institution, not by an explicit project link.
+      </p>
+      <ul class="related-list">
+        {% for f in row.related_funding %}
+        <li>
+          <a href="/funding/{{ f.id }}">{{ f.title }}</a>
+          {% if f.funding_body %}<span class="muted">· {{ f.funding_body }}</span>{% endif %}
+          {% if f.match_reason %}<span class="badge info">{{ f.match_reason.replace('_', ' ') }}</span>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
     <section class="detail-section">
       <h3>Supervisor</h3>
       <div class="meta-grid">

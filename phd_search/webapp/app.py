@@ -33,6 +33,7 @@ async def lifespan(app: FastAPI):
     conn = store.connect()
     try:
         store.ensure_shortlist_table(conn)
+        store.ensure_funding_tables(conn)
         store.relax_country_check(conn)
     finally:
         conn.close()
@@ -58,53 +59,77 @@ app = FastAPI(title="phd-search-help", docs_url=None, redoc_url=None, lifespan=l
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
 
 
+_PAGE_SIZE = 50
+
+
 @app.get("/", response_class=HTMLResponse)
 async def index(
     request: Request,
     search: str | None = None,
     country: str | None = None,
+    university: str | None = None,
     discipline: str | None = None,
     source: str | None = None,
     deadline_from: str | None = None,
     deadline_to: str | None = None,
     funding_only: bool = False,
+    page: int = 1,
 ):
+    if page < 1:
+        page = 1
     conn = store.connect()
     try:
-        rows = queries.query_studentships(
+        result = queries.query_studentships(
             conn,
             search=search or None,
             country=country or None,
+            university=university or None,
             discipline=discipline or None,
             source=source or None,
             deadline_from=deadline_from or None,
             deadline_to=deadline_to or None,
             funding_only=funding_only,
-            limit=500,
+            limit=_PAGE_SIZE,
+            offset=(page - 1) * _PAGE_SIZE,
         )
         disciplines = queries.list_disciplines(conn)
         sources = [r["source"] for r in conn.execute(
             "SELECT DISTINCT source FROM studentships ORDER BY source").fetchall()]
+        universities = [r["university_name"] for r in conn.execute(
+            """SELECT DISTINCT university_name FROM studentships
+               WHERE status='open' ORDER BY university_name""").fetchall()]
         s = store.stats(conn)
     finally:
         conn.close()
+
+    total_pages = (result["total"] + _PAGE_SIZE - 1) // _PAGE_SIZE if result["total"] else 1
     return TEMPLATES.TemplateResponse(
         request,
         "index.html",
         {
-            "rows": rows,
+            "rows": result["rows"],
             "disciplines": disciplines,
             "sources": sources,
+            "universities": universities,
             "countries": enabled_countries(),
             "stats": s,
             "filters": {
                 "search": search or "",
                 "country": country or "",
+                "university": university or "",
                 "discipline": discipline or "",
                 "source": source or "",
                 "deadline_from": deadline_from or "",
                 "deadline_to": deadline_to or "",
                 "funding_only": funding_only,
+            },
+            "pagination": {
+                "page": page,
+                "per_page": _PAGE_SIZE,
+                "total": result["total"],
+                "total_pages": total_pages,
+                "has_prev": page > 1,
+                "has_next": page < total_pages,
             },
         },
     )
@@ -114,23 +139,30 @@ async def index(
 async def api_studentships(
     search: str | None = None,
     country: str | None = None,
+    university: str | None = None,
     discipline: str | None = None,
     source: str | None = None,
     deadline_from: str | None = None,
     deadline_to: str | None = None,
     funding_only: bool = False,
-    limit: int = 500,
+    page: int = 1,
+    per_page: int = 50,
 ):
+    if page < 1:
+        page = 1
+    if per_page < 1 or per_page > 500:
+        per_page = 50
     conn = store.connect()
     try:
-        rows = queries.query_studentships(
-            conn, search=search or None, country=country or None, discipline=discipline or None,
-            source=source or None, deadline_from=deadline_from or None, deadline_to=deadline_to or None,
-            funding_only=funding_only, limit=limit,
+        result = queries.query_studentships(
+            conn, search=search or None, country=country or None, university=university or None,
+            discipline=discipline or None, source=source or None,
+            deadline_from=deadline_from or None, deadline_to=deadline_to or None,
+            funding_only=funding_only, limit=per_page, offset=(page - 1) * per_page,
         )
     finally:
         conn.close()
-    return rows
+    return result
 
 
 @app.get("/studentship/{sid}", response_class=HTMLResponse)
@@ -140,9 +172,56 @@ async def detail(request: Request, sid: int):
         row = queries.get_studentship(conn, sid)
         if not row:
             return HTMLResponse("Not found", status_code=404)
+        row["related_funding"] = store.get_funding_for_studentship(conn, sid)
     finally:
         conn.close()
     return TEMPLATES.TemplateResponse(request, "detail.html", {"row": row})
+
+
+@app.get("/funding", response_class=HTMLResponse)
+async def funding_list(request: Request):
+    conn = store.connect()
+    try:
+        rows = store.list_funding_info(conn)
+    finally:
+        conn.close()
+    return TEMPLATES.TemplateResponse(request, "funding.html", {"rows": rows})
+
+
+@app.get("/funding/{fid}", response_class=HTMLResponse)
+async def funding_detail(request: Request, fid: int):
+    conn = store.connect()
+    try:
+        row = store.get_funding_info(conn, fid)
+        if not row:
+            return HTMLResponse("Not found", status_code=404)
+        row["linked_studentships"] = store.get_studentships_for_funding(conn, fid)
+    finally:
+        conn.close()
+    return TEMPLATES.TemplateResponse(request, "funding_detail.html", {"row": row})
+
+
+@app.get("/api/funding", response_class=JSONResponse)
+async def api_funding():
+    conn = store.connect()
+    try:
+        rows = store.list_funding_info(conn)
+    finally:
+        conn.close()
+    return rows
+
+
+@app.get("/api/funding/{fid}", response_class=JSONResponse)
+async def api_funding_detail(fid: int):
+    conn = store.connect()
+    try:
+        row = store.get_funding_info(conn, fid)
+        if not row:
+            return JSONResponse({"error": "Not found"}, status_code=404)
+        row["linked_studentships"] = store.get_studentships_for_funding(conn, fid)
+    finally:
+        conn.close()
+    return row
 
 
 @app.get("/go/{sid}/{kind}")
@@ -221,12 +300,6 @@ async def api_job_refresh():
 @app.post("/api/jobs/scrape-heis", response_class=JSONResponse, status_code=202)
 async def api_job_scrape_heis():
     job = jobs.start_job("scrape-heis", refresh=False)
-    return {"job_id": job.id, "command": job.command, "status": job.status}
-
-
-@app.post("/api/jobs/expire", response_class=JSONResponse, status_code=202)
-async def api_job_expire():
-    job = jobs.start_job("expire")
     return {"job_id": job.id, "command": job.command, "status": job.status}
 
 
